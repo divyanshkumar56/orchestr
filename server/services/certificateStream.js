@@ -54,7 +54,26 @@ function escapePdfString(str) {
   return str.replace(/\\/g, "\\\\").replace(/\(/g, "\\(").replace(/\)/g, "\\)");
 }
 
-// Approximate character advance widths (in 1/1000 em) for accurate centering & right-alignment
+// Official Adobe PDF Type1 standard widths (1/1000 em) for ASCII 32..126
+const HELVETICA_WIDTHS = [
+  278, 278, 355, 556, 556, 889, 667, 191, 333, 333, 389, 584, 278, 333, 278, 278,
+  556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 278, 278, 584, 584, 584, 556,
+  1015, 667, 667, 722, 722, 667, 611, 778, 722, 278, 500, 667, 556, 833, 722, 778,
+  667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 278, 278, 278, 469, 556,
+  333, 556, 556, 500, 556, 556, 278, 556, 556, 222, 222, 500, 222, 833, 556, 556,
+  556, 556, 333, 500, 278, 556, 500, 722, 500, 500, 500, 334, 260, 334, 584,
+];
+
+const HELVETICA_BOLD_WIDTHS = [
+  278, 333, 474, 556, 556, 889, 722, 238, 333, 333, 389, 584, 278, 333, 278, 278,
+  556, 556, 556, 556, 556, 556, 556, 556, 556, 556, 333, 333, 584, 584, 584, 611,
+  975, 722, 722, 722, 722, 667, 611, 778, 722, 278, 556, 722, 611, 833, 722, 778,
+  667, 778, 722, 667, 611, 722, 667, 944, 667, 667, 611, 333, 278, 333, 584, 556,
+  333, 556, 611, 556, 611, 556, 333, 611, 611, 278, 278, 556, 278, 889, 611, 611,
+  611, 611, 389, 556, 333, 611, 556, 778, 556, 556, 500, 389, 280, 389, 584,
+];
+
+// Exact character advance widths (in 1/1000 em) for accurate centering & right-alignment
 function estimateTextWidth(text, fontKey, fontSize, charSpacing = 0) {
   if (!text) return 0;
   let units = 0;
@@ -62,18 +81,16 @@ function estimateTextWidth(text, fontKey, fontSize, charSpacing = 0) {
     // Courier-Bold is fixed-width 600 units/char
     units = text.length * 600;
   } else {
-    const boldBoost = fontKey === "F2" ? 1.05 : 1.0;
+    const table = fontKey === "F2" ? HELVETICA_BOLD_WIDTHS : HELVETICA_WIDTHS;
     for (let i = 0; i < text.length; i++) {
-      const ch = text[i];
-      let w = 556;
-      if (ch === " ") w = 278;
-      else if ("ilI1.,:;'|!".includes(ch)) w = 278;
-      else if ("fjrt()[]{}-/".includes(ch)) w = 340;
-      else if ("MWmw@%".includes(ch)) w = 850;
-      else if (ch >= "A" && ch <= "Z") w = 680;
-      else if (ch >= "0" && ch <= "9") w = 556;
-      else if (ch === "\xB7") w = 278;
-      units += w * boldBoost;
+      const code = text.charCodeAt(i);
+      if (code >= 32 && code <= 126) {
+        units += table[code - 32];
+      } else if (code === 0xb7) {
+        units += 278;
+      } else {
+        units += 556;
+      }
     }
   }
   return (units / 1000) * fontSize + Math.max(0, text.length - 1) * charSpacing;
@@ -161,21 +178,20 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     ops.push("ET");
   };
 
-  // Deep slate-navy background
-  ops.push(`${hexToRgbOps("#090D16")} rg`);
+  // Matte carbon-dark background (#09090B)
+  ops.push(`${hexToRgbOps("#09090B")} rg`);
   ops.push(`0 0 ${W.toFixed(2)} ${H.toFixed(2)} re f`);
 
-  // Top & bottom teal accent bars
-  ops.push(`${hexToRgbOps("#2DD4BF")} rg`);
-  ops.push(`0 ${(H - 8).toFixed(2)} ${W.toFixed(2)} 8 re f`);
-  ops.push(`0 0 ${W.toFixed(2)} 8 re f`);
+  // Slim warm-amber top accent bar
+  ops.push(`${hexToRgbOps("#F59E0B")} rg`);
+  ops.push(`0 ${(H - 4).toFixed(2)} ${W.toFixed(2)} 4 re f`);
 
-  // Outer & inner decorative rounded frame borders
+  // Outer & inner hairline matte-zinc frame borders
   ops.push("q");
-  ops.push(`1.5 w ${hexToRgbOps("#1B5E5B")} RG`);
+  ops.push(`1.1 w ${hexToRgbOps("#3F3F46")} RG`);
   ops.push(roundedRectPath(28, 28, W - 56, H - 56, 12));
   ops.push("S");
-  ops.push(`0.75 w ${hexToRgbOps("#273244")} RG`);
+  ops.push(`0.75 w ${hexToRgbOps("#27272A")} RG`);
   ops.push(roundedRectPath(38, 38, W - 76, H - 76, 8));
   ops.push("S");
   ops.push("Q");
@@ -185,7 +201,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     text: "ORCHESTR  \xB7  CAMPUS EVENT OPERATIONS",
     font: "F2",
     size: 10.5,
-    color: "#5EEAD4",
+    color: "#FBBF24",
     topY: 68,
     x: 60,
     width: W - 120,
@@ -198,7 +214,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     text: "CERTIFICATE OF ATTENDANCE",
     font: "F2",
     size: 33,
-    color: "#FFFFFF",
+    color: "#F4F4F5",
     topY: 98,
     x: 60,
     width: W - 120,
@@ -206,11 +222,11 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     charSpacing: 1.2,
   });
 
-  // Teal divider line
+  // Amber accent divider line
   ops.push("q");
-  ops.push(`2 w ${hexToRgbOps("#2DD4BF")} RG`);
+  ops.push(`1.75 w ${hexToRgbOps("#F59E0B")} RG`);
   const divY = yFromTop(148);
-  ops.push(`${(W / 2 - 90).toFixed(2)} ${divY.toFixed(2)} m ${(W / 2 + 90).toFixed(2)} ${divY.toFixed(2)} l S`);
+  ops.push(`${(W / 2 - 80).toFixed(2)} ${divY.toFixed(2)} m ${(W / 2 + 80).toFixed(2)} ${divY.toFixed(2)} l S`);
   ops.push("Q");
 
   // Subtitle
@@ -218,7 +234,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     text: "This is proudly presented to",
     font: "F1",
     size: 13,
-    color: "#94A3B8",
+    color: "#A1A1AA",
     topY: 168,
     x: 60,
     width: W - 120,
@@ -230,7 +246,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     text: student.name || "Student",
     font: "F2",
     size: 31,
-    color: "#5EEAD4",
+    color: "#FBBF24",
     topY: 194,
     x: 60,
     width: W - 120,
@@ -243,7 +259,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     text: `${student.department || "Campus"} Department  \xB7  ${student.email || ""}`,
     font: "F1",
     size: 11.5,
-    color: "#CBD5E1",
+    color: "#D4D4D8",
     topY: 237,
     x: 60,
     width: W - 120,
@@ -256,7 +272,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     text: "for verified in-person attendance and active participation in",
     font: "F1",
     size: 13,
-    color: "#94A3B8",
+    color: "#A1A1AA",
     topY: 272,
     x: 60,
     width: W - 120,
@@ -276,7 +292,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     maxWidth: W - 160,
   });
 
-  // Club & Venue metadata pill box
+  // Club & Venue metadata card
   const boxW = 600;
   const boxH = 68;
   const boxX = (W - boxW) / 2;
@@ -284,7 +300,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
   const boxPdfY = yFromTop(boxTopY + boxH);
 
   ops.push("q");
-  ops.push(`1 w ${hexToRgbOps("#111827")} rg ${hexToRgbOps("#1E293B")} RG`);
+  ops.push(`1 w ${hexToRgbOps("#0F0F12")} rg ${hexToRgbOps("#27272A")} RG`);
   ops.push(roundedRectPath(boxX, boxPdfY, boxW, boxH, 10));
   ops.push("B");
   ops.push("Q");
@@ -300,7 +316,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     const cx = boxX + i * colW;
     if (i > 0) {
       ops.push("q");
-      ops.push(`0.75 w ${hexToRgbOps("#334155")} RG`);
+      ops.push(`0.75 w ${hexToRgbOps("#27272A")} RG`);
       ops.push(
         `${cx.toFixed(2)} ${yFromTop(boxTopY + 14).toFixed(2)} m ${cx.toFixed(2)} ${yFromTop(boxTopY + 54).toFixed(2)} l S`
       );
@@ -310,7 +326,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
       text: col.label,
       font: "F2",
       size: 8.5,
-      color: "#64748B",
+      color: "#71717A",
       topY: boxTopY + 15,
       x: cx + 10,
       width: colW - 20,
@@ -321,7 +337,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
       text: col.value,
       font: "F2",
       size: 11.5,
-      color: "#F8FAFC",
+      color: "#F4F4F5",
       topY: boxTopY + 34,
       x: cx + 10,
       width: colW - 20,
@@ -333,17 +349,17 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
   // Footer divider line
   const footerY = 456;
   ops.push("q");
-  ops.push(`0.75 w ${hexToRgbOps("#1E293B")} RG`);
+  ops.push(`0.75 w ${hexToRgbOps("#27272A")} RG`);
   const fLineY = yFromTop(footerY - 12);
   ops.push(`74 ${fLineY.toFixed(2)} m ${(W - 74).toFixed(2)} ${fLineY.toFixed(2)} l S`);
   ops.push("Q");
 
   // Left: Verified door check-in seal
   drawText({
-    text: "DOOR QR CHECK-IN VERIFIED",
+    text: "DOOR CHECK-IN VERIFIED",
     font: "F2",
     size: 9,
-    color: "#5EEAD4",
+    color: "#34D399",
     topY: footerY,
     x: 74,
     charSpacing: 0.9,
@@ -352,7 +368,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     text: fmtCertDateTime(registration.checkedInAt),
     font: "F1",
     size: 10.5,
-    color: "#CBD5E1",
+    color: "#D4D4D8",
     topY: footerY + 16,
     x: 74,
   });
@@ -360,7 +376,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     text: `Registration Ref: ${registration._id}`,
     font: "F1",
     size: 9,
-    color: "#64748B",
+    color: "#71717A",
     topY: footerY + 33,
     x: 74,
   });
@@ -370,7 +386,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     text: "HMAC-SHA256 VERIFICATION ID",
     font: "F2",
     size: 9,
-    color: "#5EEAD4",
+    color: "#FBBF24",
     topY: footerY,
     x: W - 364,
     width: 290,
@@ -381,7 +397,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
     text: certCode,
     font: "F3",
     size: 13,
-    color: "#FFFFFF",
+    color: "#F4F4F5",
     topY: footerY + 16,
     x: W - 364,
     width: 290,
@@ -394,7 +410,7 @@ function buildCertificatePdfBuffer({ registration, student, event, venueName, ve
       text: `Verify online: ${cleanVerifyUrl}`,
       font: "F1",
       size: 7.8,
-      color: "#94A3B8",
+      color: "#A1A1AA",
       topY: footerY + 35,
       x: W - 514,
       width: 440,
