@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BadgeCheck,
   Building2,
@@ -106,11 +106,6 @@ function NavItem({ item, compact, theme }) {
     >
       {({ isActive }) => (
         <>
-          {isActive && !compact && (
-            <span
-              className={`absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full ${theme.dot}`}
-            />
-          )}
           <Icon
             className={`h-4 w-4 transition-colors ${
               isActive ? theme.iconActive : "text-zinc-500 group-hover:text-zinc-300"
@@ -140,10 +135,10 @@ export default function Layout() {
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-zinc-800/90 bg-carbon-900 lg:flex">
         <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-4">
-          <div className="min-w-0">
+          <Link to="/" className="min-w-0 transition-opacity hover:opacity-90">
             <Wordmark size="xl" />
             <p className="mt-1 truncate text-[11px] text-zinc-500">Chitkara Campus</p>
-          </div>
+          </Link>
         </div>
 
         <div className="flex items-center justify-between px-4 pb-2 pt-5">
@@ -192,7 +187,9 @@ export default function Layout() {
       <header className="sticky top-0 z-30 border-b border-zinc-800 bg-carbon-900/95 backdrop-blur lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <Wordmark size="lg" />
+            <Link to="/" className="flex items-center">
+              <Wordmark size="lg" />
+            </Link>
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset ${theme.pill}`}
             >
