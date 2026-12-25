@@ -13,7 +13,7 @@ import {
   ShieldCheck,
   Users,
 } from "lucide-react";
-import Logo from "../components/Logo";
+import { Wordmark } from "../components/Logo";
 import { Reveal, SpotlightCard } from "../components/motion";
 
 const VENUE_BOARDS = [
@@ -181,11 +181,8 @@ export default function Landing() {
       {/* Top bar */}
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-carbon-950/90 backdrop-blur">
         <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr]">
-          <Link to="/" className="flex items-center gap-2.5 md:justify-self-start">
-            <Logo size={28} />
-            <span className="font-display text-base font-bold tracking-tight text-zinc-100">
-              Orchestr
-            </span>
+          <Link to="/" className="flex items-center md:justify-self-start">
+            <Wordmark size="lg" />
           </Link>
 
           <nav className="hidden items-center gap-7 text-sm font-medium text-zinc-400 md:flex md:justify-self-center">
@@ -570,8 +567,7 @@ export default function Landing() {
       <footer className="border-t border-zinc-800/80 bg-carbon-900/50">
         <div className="mx-auto flex max-w-6xl flex-col items-center justify-between gap-3 px-5 py-6 text-xs text-zinc-500 sm:flex-row sm:px-8">
           <div className="flex items-center gap-2">
-            <Logo size={20} />
-            <span className="font-semibold text-zinc-300">Orchestr</span>
+            <Wordmark size="sm" />
             <span>· Campus Venue &amp; Event Operations</span>
           </div>
           <p>© {new Date().getFullYear()} Orchestr</p>

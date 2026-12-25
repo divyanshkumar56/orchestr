@@ -12,7 +12,7 @@ import {
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { ROLE_LABELS } from "../utils/format";
-import Logo from "./Logo";
+import { Wordmark } from "./Logo";
 
 const OVERVIEW = { to: "/", label: "Overview", icon: LayoutDashboard, end: true };
 const CATALOG = { to: "/catalog", label: "Venue Catalog", icon: Building2 };
@@ -140,14 +140,9 @@ export default function Layout() {
       {/* Desktop sidebar */}
       <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-zinc-800/90 bg-carbon-900 lg:flex">
         <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-4">
-          <div className="flex items-center gap-2.5">
-            <Logo size={30} />
-            <div className="min-w-0">
-              <p className="font-display text-base font-bold leading-none tracking-tight text-zinc-100">
-                Orchestr
-              </p>
-              <p className="mt-0.5 truncate text-[11px] text-zinc-500">Chitkara Campus</p>
-            </div>
+          <div className="min-w-0">
+            <Wordmark size="xl" />
+            <p className="mt-1 truncate text-[11px] text-zinc-500">Chitkara Campus</p>
           </div>
         </div>
 
@@ -197,8 +192,7 @@ export default function Layout() {
       <header className="sticky top-0 z-30 border-b border-zinc-800 bg-carbon-900/95 backdrop-blur lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <Logo size={28} />
-            <span className="font-display font-bold tracking-tight text-zinc-100">Orchestr</span>
+            <Wordmark size="lg" />
             <span
               className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset ${theme.pill}`}
             >

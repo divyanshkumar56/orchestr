@@ -5,6 +5,8 @@ import {
   ArrowRight,
   BadgeCheck,
   Crown,
+  Eye,
+  EyeOff,
   GraduationCap,
   Lock,
   Mail,
@@ -16,7 +18,7 @@ import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import { errMsg } from "../api/client";
 import { firstName } from "../utils/format";
-import Logo from "../components/Logo";
+import { Wordmark } from "../components/Logo";
 import { Select, Spinner } from "../components/ui";
 
 const DEMO_PASSWORD = "password123";
@@ -70,6 +72,7 @@ export default function Login() {
   const navigate = useNavigate();
   const [mode, setMode] = useState("login");
   const [busy, setBusy] = useState(null);
+  const [showPassword, setShowPassword] = useState(false);
   const [form, setForm] = useState({
     name: "",
     email: "",
@@ -103,12 +106,9 @@ export default function Login() {
   return (
     <div className="flex min-h-screen flex-col bg-carbon-950">
       {/* Top minimal nav */}
-      <header className="mx-auto flex w-full max-w-5xl items-center justify-between px-5 py-5 sm:px-8">
-        <Link to="/" className="flex items-center gap-2.5">
-          <Logo size={28} />
-          <span className="font-display text-base font-bold tracking-tight text-zinc-100">
-            Orchestr
-          </span>
+      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8">
+        <Link to="/" className="flex items-center">
+          <Wordmark size="lg" />
         </Link>
         <Link
           to="/"
@@ -197,8 +197,8 @@ export default function Login() {
                   <Lock className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
                   <input
                     id="auth-password"
-                    type="password"
-                    className="input pl-9"
+                    type={showPassword ? "text" : "password"}
+                    className="input pl-9 pr-10"
                     required
                     minLength={6}
                     value={form.password}
@@ -206,6 +206,14 @@ export default function Login() {
                     placeholder="••••••••"
                     autoComplete={mode === "login" ? "current-password" : "new-password"}
                   />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((prev) => !prev)}
+                    aria-label={showPassword ? "Hide password" : "Show password"}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded-md p-1 text-zinc-500 transition hover:bg-zinc-800 hover:text-zinc-200"
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
                 </div>
               </div>
 

@@ -12,7 +12,7 @@ import {
   ArrowLeft,
 } from "lucide-react";
 import api, { errMsg } from "../api/client";
-import Logo from "../components/Logo";
+import { Wordmark } from "../components/Logo";
 import { Spinner } from "../components/ui";
 import { fmtDateTime, fmtRange } from "../utils/format";
 
@@ -63,16 +63,11 @@ export default function VerifyCertificate() {
       <div className="w-full max-w-xl">
         {/* Brand Header */}
         <div className="mb-6 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-2.5">
-            <Logo size={32} />
-            <div>
-              <p className="font-display text-base font-bold leading-none text-zinc-100">
-                Orchestr
-              </p>
-              <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
-                Certificate Verification
-              </p>
-            </div>
+          <Link to="/" className="block">
+            <Wordmark size="lg" />
+            <p className="mt-1 font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
+              Certificate Verification
+            </p>
           </Link>
 
           <Link to="/login" className="btn btn-ghost btn-sm">
