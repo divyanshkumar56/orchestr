@@ -38,7 +38,7 @@ app.use(cors());
 app.use(express.json());
 
 app.get("/health", (req, res) => {
-  res.json({ status: "OK", service: "Campus Engine API" });
+  res.json({ status: "OK", service: "Orchestr API" });
 });
 
 // Ensure MongoDB is connected before handling API requests (cached across warm Vercel invocations)
@@ -62,7 +62,7 @@ async function start() {
   try {
     await connectDB();
     app.listen(PORT, () => {
-      console.log(`Campus Engine Server running on http://localhost:${PORT}`);
+      console.log(`Orchestr Server running on http://localhost:${PORT}`);
     });
   } catch {
     process.exit(1);

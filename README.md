@@ -91,7 +91,7 @@ This repo is configured for **Vercel Services** via [`vercel.json`](./vercel.jso
    - `CERT_SIGNING_SECRET` — strong random secret for HMAC certificate signing
    - `JWT_EXPIRES_IN` — optional (default `7d`)
 3. Leave `PORT` and `VITE_API_URL` unset on Vercel.
-4. Deploy and verify `https://<your-domain>/health` returns `{"status":"OK","service":"Campus Engine API"}`.
+4. Deploy and verify `https://<your-domain>/health` returns `{"status":"OK","service":"Orchestr API"}`.
 
 ---
 
@@ -148,6 +148,7 @@ Password for all demo accounts: **`password123`**
 | `PATCH` | `/api/registrations/:id/cancel` | Student | Cancel seat & auto-promote next waitlisted student |
 | `GET` | `/api/events/:eventId/registrations` | Organizer, Dean, Admin | Live attendee roster |
 | `POST` | `/api/events/:eventId/checkin` | Organizer, Dean, Admin | Single-use QR door check-in (`409` on duplicate) |
+| `POST` | `/api/events/:eventId/registrations/:registrationId/manual-checkin` | Organizer, Dean, Admin | Audit-logged manual override check-in for confirmed attendees (`409` if already checked in) |
 | `GET` | `/api/registrations/:id/certificate` | Student, Dean, Admin | Stream HMAC-signed A4 PDF certificate |
 | `GET` | `/api/certificates/verify/:registrationId` | Public | Verify certificate authenticity via HMAC code |
 

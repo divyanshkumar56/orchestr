@@ -326,6 +326,7 @@ export function ConfirmButton({
   children,
   confirmLabel = "Click to confirm",
   className = "btn btn-danger btn-sm",
+  armedRingClass = "ring-rose-400/60",
   disabled,
   id,
 }) {
@@ -350,7 +351,7 @@ export function ConfirmButton({
       type="button"
       disabled={disabled}
       onClick={handleClick}
-      className={`${className} ${armed ? "ring-2 ring-rose-400/60" : ""}`}
+      className={`${className} ${armed ? `ring-2 ${armedRingClass}` : ""}`}
     >
       {armed ? confirmLabel : children}
     </button>

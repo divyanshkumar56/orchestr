@@ -25,6 +25,7 @@ const {
   listMyRegistrations,
   listEventRegistrations,
   doorCheckIn,
+  manualDoorCheckIn,
   downloadCertificate,
   verifyCertificate,
 } = require("../controllers/registrationController");
@@ -130,6 +131,12 @@ router.post(
   verifyToken,
   requireRole("organizer", "osa_dean", "admin"),
   doorCheckIn
+);
+router.post(
+  "/events/:eventId/registrations/:registrationId/manual-checkin",
+  verifyToken,
+  requireRole("organizer", "osa_dean", "admin"),
+  manualDoorCheckIn
 );
 router.get(
   "/registrations/:id/certificate",

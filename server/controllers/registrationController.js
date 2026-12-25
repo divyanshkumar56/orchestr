@@ -170,6 +170,93 @@ async function doorCheckIn(req, res, next) {
   }
 }
 
+// POST /api/events/:eventId/registrations/:registrationId/manual-checkin — Audit-logged dead-phone fallback
+async function manualDoorCheckIn(req, res, next) {
+  try {
+    const { eventId, registrationId } = req.params;
+    const rawReason = typeof req.body?.reason === "string" ? req.body.reason.trim() : "";
+    const reason = rawReason.slice(0, 200) || "Manual door override (QR unavailable)";
+
+    const event = await EventBooking.findById(eventId);
+    if (!event) {
+      return res.status(404).json({ error: "Event not found" });
+    }
+
+    const isAuthorizedScanner =
+      event.organizerId.equals(req.user._id) ||
+      ["osa_dean", "admin"].includes(req.user.role);
+
+    if (!isAuthorizedScanner) {
+      return res.status(403).json({
+        error: "Forbidden: Only the authorized event organizer can check in attendees for this event",
+      });
+    }
+
+    if (event.status !== "APPROVED_OPEN") {
+      return res.status(400).json({
+        error: `Door check-in is only available for APPROVED_OPEN events (current: ${event.status})`,
+      });
+    }
+
+    const registration = await Registration.findOne({
+      _id: registrationId,
+      eventId: event._id,
+    })
+      .select("-qrToken")
+      .populate("studentId", "name email department");
+
+    if (!registration) {
+      return res.status(404).json({
+        error: "Registration not found for this event",
+      });
+    }
+
+    if (registration.status === "CHECKED_IN") {
+      return res.status(409).json({
+        error: "DUPLICATE_SCAN_BLOCKED: Student is already checked in",
+        checkedInAt: registration.checkedInAt,
+        student: registration.studentId,
+      });
+    }
+
+    if (registration.status !== "CONFIRMED") {
+      return res.status(400).json({
+        error: `Manual check-in is only allowed for CONFIRMED tickets (current: ${registration.status})`,
+      });
+    }
+
+    registration.status = "CHECKED_IN";
+    registration.checkedInAt = new Date();
+    registration.checkedInBy = req.user._id;
+    await registration.save();
+
+    auditBus.emit("log", {
+      actorId: req.user._id,
+      actorRole: req.user.role,
+      action: "MANUAL_DOOR_OVERRIDE",
+      targetModel: "Registration",
+      targetId: registration._id,
+      previousStatus: "CONFIRMED",
+      newStatus: "CHECKED_IN",
+      metadata: {
+        eventId: event._id,
+        studentId: registration.studentId._id,
+        reason,
+      },
+    });
+
+    return res.json({
+      message: "Manual check-in verified",
+      registration,
+    });
+  } catch (err) {
+    if (err.name === "CastError") {
+      return res.status(400).json({ error: "Invalid event or registration ID" });
+    }
+    next(err);
+  }
+}
+
 // GET /api/registrations/:id/certificate — Backend-verified Attendance Certificate Stream
 async function downloadCertificate(req, res, next) {
   try {
@@ -310,6 +397,7 @@ module.exports = {
   listMyRegistrations,
   listEventRegistrations,
   doorCheckIn,
+  manualDoorCheckIn,
   downloadCertificate,
   verifyCertificate,
 };

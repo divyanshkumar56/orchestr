@@ -9,10 +9,18 @@ import {
   Camera,
   Keyboard,
   Download,
+  Search,
+  X,
 } from "lucide-react";
 import { useToast } from "../../context/ToastContext";
 import api, { errMsg } from "../../api/client";
-import { PageHeader, StatusBadge, Spinner, LoadingGrid } from "../../components/ui";
+import {
+  PageHeader,
+  StatusBadge,
+  Spinner,
+  LoadingGrid,
+  ConfirmButton,
+} from "../../components/ui";
 import { downloadCsv, fmtDateTime, slugify } from "../../utils/format";
 
 export default function DoorScanner() {
@@ -26,6 +34,8 @@ export default function DoorScanner() {
   const [manualToken, setManualToken] = useState("");
   const [scanning, setScanning] = useState(false);
   const [processing, setProcessing] = useState(false);
+  const [manualBusyId, setManualBusyId] = useState(null);
+  const [searchQuery, setSearchQuery] = useState("");
   const [lastScanResult, setLastScanResult] = useState(null);
   const scannerRef = useRef(null);
 
@@ -42,6 +52,40 @@ export default function DoorScanner() {
       toast.error(errMsg(err));
     } finally {
       setLoading(false);
+    }
+  }
+
+  async function handleManualCheckIn(registration) {
+    if (!registration?._id || processing || manualBusyId) return;
+    setManualBusyId(registration._id);
+    try {
+      const res = await api.post(
+        `/events/${eventId}/registrations/${registration._id}/manual-checkin`,
+        { reason: "Manual door override (QR unavailable)" }
+      );
+      const reg = res.data.registration;
+      setLastScanResult({
+        success: true,
+        isManual: true,
+        message: "Manual override recorded and audit-logged.",
+        student: reg.studentId,
+        checkedInAt: reg.checkedInAt,
+      });
+      toast.success(`Manual check-in verified for ${reg.studentId?.name || "Student"}!`);
+      await loadData();
+    } catch (err) {
+      const errorMsg = errMsg(err);
+      const isDuplicate = err.response?.status === 409;
+      setLastScanResult({
+        success: false,
+        isDuplicate,
+        message: errorMsg,
+        checkedInAt: err.response?.data?.checkedInAt,
+        student: err.response?.data?.student,
+      });
+      toast.error(isDuplicate ? "Student is already checked in!" : errorMsg);
+    } finally {
+      setManualBusyId(null);
     }
   }
 
@@ -86,6 +130,40 @@ export default function DoorScanner() {
     }
   }
 
+  async function handleManualCheckIn(registration) {
+    if (!registration?._id || processing || manualBusyId) return;
+    setManualBusyId(registration._id);
+    try {
+      const res = await api.post(
+        `/events/${eventId}/registrations/${registration._id}/manual-checkin`,
+        { reason: "Manual door override (QR unavailable)" }
+      );
+      const reg = res.data.registration;
+      setLastScanResult({
+        success: true,
+        isManual: true,
+        message: "Manual override recorded and audit-logged.",
+        student: reg.studentId,
+        checkedInAt: reg.checkedInAt,
+      });
+      toast.success(`Manual check-in verified for ${reg.studentId?.name || "Student"}!`);
+      await loadData();
+    } catch (err) {
+      const errorMsg = errMsg(err);
+      const isDuplicate = err.response?.status === 409;
+      setLastScanResult({
+        success: false,
+        isDuplicate,
+        message: errorMsg,
+        checkedInAt: err.response?.data?.checkedInAt,
+        student: err.response?.data?.student,
+      });
+      toast.error(isDuplicate ? "Student is already checked in!" : errorMsg);
+    } finally {
+      setManualBusyId(null);
+    }
+  }
+
   useEffect(() => {
     if (!scanning) return;
     const scanner = new Html5QrcodeScanner(
@@ -111,6 +189,20 @@ export default function DoorScanner() {
 
   const checkedInCount = attendees.filter((a) => a.status === "CHECKED_IN").length;
   const confirmedCount = attendees.filter((a) => a.status === "CONFIRMED").length;
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredAttendees = normalizedQuery
+    ? attendees.filter((a) => {
+        const name = (a.studentId?.name || "").toLowerCase();
+        const email = (a.studentId?.email || "").toLowerCase();
+        const dept = (a.studentId?.department || "").toLowerCase();
+        return (
+          name.includes(normalizedQuery) ||
+          email.includes(normalizedQuery) ||
+          dept.includes(normalizedQuery)
+        );
+      })
+    : attendees;
+  const canManualCheckIn = event?.status === "APPROVED_OPEN";
 
   function handleExportAttendanceCsv() {
     const records = attendees.filter((a) => a.status === "CHECKED_IN");
@@ -244,7 +336,9 @@ export default function DoorScanner() {
                     <div>
                       <h4 className="text-sm font-bold text-zinc-100">
                         {lastScanResult.success
-                          ? "Check-In Verified"
+                          ? lastScanResult.isManual
+                            ? "Manual Override Verified"
+                            : "Check-In Verified"
                           : lastScanResult.isDuplicate
                           ? "Duplicate Scan Blocked"
                           : "Verification Failed"}
@@ -299,7 +393,7 @@ export default function DoorScanner() {
 
           {/* Right Column: Live Attendee Roster */}
           <div className="glass flex h-[580px] flex-col p-6">
-            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
               <div>
                 <h3 className="text-sm font-semibold text-zinc-100">Live Attendee Roster</h3>
                 <p className="mt-0.5 text-xs text-zinc-400">
@@ -320,20 +414,48 @@ export default function DoorScanner() {
               </button>
             </div>
 
+            <div className="relative mb-3">
+              <Search className="pointer-events-none absolute left-3 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-zinc-500" />
+              <input
+                type="text"
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                placeholder="Search attendee by name, email, or department..."
+                className="input py-2 pl-9 pr-8 text-xs"
+                aria-label="Search attendee roster"
+              />
+              {searchQuery && (
+                <button
+                  type="button"
+                  onClick={() => setSearchQuery("")}
+                  className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-500 transition hover:text-zinc-200"
+                  aria-label="Clear attendee search"
+                >
+                  <X className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
+
             <div className="flex-1 space-y-2 overflow-y-auto pr-1">
               {attendees.length === 0 ? (
                 <div className="flex h-full items-center justify-center text-xs text-zinc-500">
                   No registered attendees yet
                 </div>
+              ) : filteredAttendees.length === 0 ? (
+                <div className="flex h-full items-center justify-center text-xs text-zinc-500">
+                  No attendees match &ldquo;{searchQuery.trim()}&rdquo;
+                </div>
               ) : (
-                attendees.map((a) => {
+                filteredAttendees.map((a) => {
                   const isChecked = a.status === "CHECKED_IN";
                   const isWaitlisted = a.status === "WAITLISTED";
+                  const isConfirmed = a.status === "CONFIRMED";
+                  const isRowBusy = manualBusyId === a._id;
 
                   return (
                     <div
                       key={a._id}
-                      className={`flex items-center justify-between rounded-xl border p-3 text-xs ${
+                      className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-xs ${
                         isChecked
                           ? "border-emerald-500/25 bg-emerald-500/5"
                           : isWaitlisted
@@ -341,11 +463,11 @@ export default function DoorScanner() {
                           : "border-zinc-800 bg-carbon-950/70"
                       }`}
                     >
-                      <div>
-                        <p className="font-semibold text-zinc-100">
+                      <div className="min-w-0">
+                        <p className="truncate font-semibold text-zinc-100">
                           {a.studentId?.name || "Student"}
                         </p>
-                        <p className="text-[11px] text-zinc-400">
+                        <p className="truncate text-[11px] text-zinc-400">
                           {a.studentId?.email} · {a.studentId?.department}
                         </p>
                         {a.checkedInAt && (
@@ -354,7 +476,26 @@ export default function DoorScanner() {
                           </p>
                         )}
                       </div>
-                      <StatusBadge status={a.status} />
+                      <div className="flex shrink-0 flex-col items-end gap-1.5">
+                        <StatusBadge status={a.status} />
+                        {isConfirmed && canManualCheckIn && (
+                          <ConfirmButton
+                            onConfirm={() => handleManualCheckIn(a)}
+                            confirmLabel="Confirm?"
+                            armedRingClass="ring-amber-400/60"
+                            disabled={processing || Boolean(manualBusyId)}
+                            className="btn btn-ghost btn-sm px-2.5 py-1 text-[11px]"
+                          >
+                            {isRowBusy ? (
+                              <span className="inline-flex items-center gap-1">
+                                <Spinner className="h-3 w-3" /> Saving...
+                              </span>
+                            ) : (
+                              "Manual Check-In"
+                            )}
+                          </ConfirmButton>
+                        )}
+                      </div>
                     </div>
                   );
                 })
