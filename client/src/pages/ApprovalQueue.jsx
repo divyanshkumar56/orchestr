@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { useSearchParams } from "react-router-dom";
 import {
   ShieldCheck,
   BadgeCheck,
@@ -28,9 +29,14 @@ export default function ApprovalQueue() {
   const isDean = user.role === "osa_dean";
   const isAdmin = user.role === "admin";
 
+  const [searchParams] = useSearchParams();
+  const initialTab = searchParams.get("tab");
+  const validTabs = ["pending", "active_holds", "history"];
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [activeTab, setActiveTab] = useState("pending");
+  const [activeTab, setActiveTab] = useState(
+    validTabs.includes(initialTab) ? initialTab : "pending"
+  );
 
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [actionType, setActionType] = useState(null);
@@ -285,10 +291,10 @@ export default function ApprovalQueue() {
                 )}
 
                 {b.inchargeApproval?.approvedAt && (
-                  <div className="mt-3 flex items-center gap-2 text-xs text-emerald-400">
-                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0" />
+                  <div className="mt-3 flex items-center gap-2 text-xs text-zinc-400">
+                    <CheckCircle2 className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                     <span>
-                      Stage 1 passed: Approved by{" "}
+                      <span className="font-medium text-zinc-200">Stage 1 passed:</span> Approved by{" "}
                       {b.inchargeApproval.approvedBy?.name || "In-Charge"} at{" "}
                       {fmtDateTime(b.inchargeApproval.approvedAt)}
                       {b.inchargeApproval.remarks && ` ("${b.inchargeApproval.remarks}")`}

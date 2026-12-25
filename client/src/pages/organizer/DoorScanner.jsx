@@ -397,7 +397,7 @@ export default function DoorScanner() {
               <div>
                 <h3 className="text-sm font-semibold text-zinc-100">Live Attendee Roster</h3>
                 <p className="mt-0.5 text-xs text-zinc-400">
-                  {attendees.length} total registrations ·{" "}
+                  {attendees.length} total {attendees.length === 1 ? "registration" : "registrations"} ·{" "}
                   <span className="font-mono font-semibold text-emerald-400">
                     {checkedInCount} / {attendees.length} scanned
                   </span>
@@ -447,21 +447,13 @@ export default function DoorScanner() {
                 </div>
               ) : (
                 filteredAttendees.map((a) => {
-                  const isChecked = a.status === "CHECKED_IN";
-                  const isWaitlisted = a.status === "WAITLISTED";
                   const isConfirmed = a.status === "CONFIRMED";
                   const isRowBusy = manualBusyId === a._id;
 
                   return (
                     <div
                       key={a._id}
-                      className={`flex items-center justify-between gap-3 rounded-xl border p-3 text-xs ${
-                        isChecked
-                          ? "border-emerald-500/25 bg-emerald-500/5"
-                          : isWaitlisted
-                          ? "border-amber-500/25 bg-amber-500/5"
-                          : "border-zinc-800 bg-carbon-950/70"
-                      }`}
+                      className="flex items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-carbon-950/70 p-3 text-xs"
                     >
                       <div className="min-w-0">
                         <p className="truncate font-semibold text-zinc-100">
@@ -471,8 +463,8 @@ export default function DoorScanner() {
                           {a.studentId?.email} · {a.studentId?.department}
                         </p>
                         {a.checkedInAt && (
-                          <p className="mt-0.5 text-[10.5px] text-emerald-400">
-                            Checked in: {fmtDateTime(a.checkedInAt)}
+                          <p className="mt-0.5 font-mono text-[10.5px] text-zinc-500">
+                            Checked in {fmtDateTime(a.checkedInAt)}
                           </p>
                         )}
                       </div>

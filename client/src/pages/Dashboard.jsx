@@ -490,11 +490,26 @@ export default function Dashboard() {
                           Door Scanner
                         </Link>
                       )}
-                      {["incharge", "osa_dean", "admin"].includes(user.role) && (
-                        <Link to="/approvals" className="btn btn-ghost btn-sm">
-                          Review
-                        </Link>
-                      )}
+                      {["incharge", "osa_dean", "admin"].includes(user.role) && (() => {
+                        const needsMyReview =
+                          (user.role === "incharge" && b.status === "PENDING_INCHARGE") ||
+                          (user.role === "osa_dean" && b.status === "PENDING_OSA_DEAN") ||
+                          (user.role === "admin" &&
+                            ["PENDING_INCHARGE", "PENDING_OSA_DEAN"].includes(b.status));
+                        const targetTab = needsMyReview
+                          ? "pending"
+                          : ["COMPLETED", "REJECTED", "CANCELLED"].includes(b.status)
+                          ? "history"
+                          : "active_holds";
+                        return (
+                          <Link
+                            to={`/approvals?tab=${targetTab}`}
+                            className={`btn btn-sm ${needsMyReview ? "btn-primary" : "btn-ghost"}`}
+                          >
+                            {needsMyReview ? "Review" : "View"}
+                          </Link>
+                        );
+                      })()}
                     </div>
                   </div>
                 </div>
