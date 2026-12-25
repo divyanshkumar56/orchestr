@@ -1,111 +1,155 @@
-# Campus Engine — Unified Venue-Lock & Event Operations Platform
+# Orchestr — Campus Venue-Lock & Event Operations Platform
 
-A full-stack MERN backend & operations platform that connects **official campus venue & equipment reservations** (with two-stage In-Charge & OSA Dean locks) directly to **capacity-capped event registrations, FIFO waitlists, duplicate-proof QR door check-ins, streamed certificates, and operational analytics**.
+A full-stack MERN platform that coordinates **campus venue & shared equipment reservations** (with two-stage In-Charge → OSA Dean approvals) alongside **concurrency-safe event registrations, FIFO waitlists, duplicate-proof QR door check-ins, HMAC-signed PDF certificates, and operational analytics**.
+
+> **Project note:** Originally started as a campus group project (full commit history preserved for all contributors), then redesigned and extended here with a matte carbon-dark UI, quantity-aware equipment locking, live slot scheduling, an event dossier confirmation flow, a zero-dependency Node.js PDF 1.4 certificate generator, and Vercel Services deployment.
 
 ---
 
-## 🔒 Core 6-Step Workflow & Backend Rules
+## Core Workflow
+
+```mermaid
+flowchart LR
+  A[Admin: Catalog] --> B[Organizer: Provisional Hold + 15m Buffer]
+  B --> C[Venue In-Charge: Stage 1]
+  C --> D[OSA Dean: Stage 2 Lock]
+  D --> E[Student: Atomic Seat / FIFO Waitlist]
+  E --> F[Organizer: Single-Use QR Check-In]
+  F --> G[Signed PDF Certificate + Public Verify]
+```
 
 1. **Resource Catalog (`Admin`):**
-   - Manage campus venues (e.g., *Explore Stars*, *Seminar Halls*, *Labs*) with physical `capacity` and assigned `inchargeId`, plus shared equipment (*Projectors*, *Mics*, *Cameras*).
-2. **Provisional Booking & Conflict Prevention (`Club Organizer`):**
-   - Organizer submits an event request with `requestedSeats <= venue.capacity` and time window `[startTime, endTime]`.
-   - Backend automatically adds a **15-minute cleanup buffer** (`bufferEndTime = endTime + 15m`) and checks for overlapping active holds (`PENDING_INCHARGE`, `PENDING_OSA_DEAN`, `APPROVED_OPEN`).
-   - Submitting a valid request places an immediate **provisional hold (`PENDING_INCHARGE`)** so no second club can double-book the slot while approval is pending.
-3. **Sequential Two-Stage Approval (`In-Charge` → `OSA Dean`):**
-   - **Stage 1:** Assigned Venue In-Charge approves (`PENDING_INCHARGE` → `PENDING_OSA_DEAN`).
-   - **Stage 2:** OSA Dean approves (`PENDING_OSA_DEAN` → `APPROVED_OPEN`), officially locking the room and opening student registrations.
-   - If rejected or cancelled at any stage, the provisional hold is released immediately.
-   - **Cascading Registration Cancellation:** If an organizer or admin cancels an event that was already in `APPROVED_OPEN`, all active student registrations (`CONFIRMED` or `WAITLISTED`) are automatically transitioned to `CANCELLED`, their QR tokens are revoked, and `cancelledAt` timestamps are recorded.
-4. **Concurrency-Safe Registration & FIFO Waitlist (`Student`):**
+   - Manage real Chitkara campus venues (e.g., *Exploretorium*, *Explore Stars*, *Sportorium*, *Alpha/Beta Grounds*, *Seminar Halls*) with physical `capacity` and assigned `inchargeId`, plus shared equipment stock (*Wireless Mics*, *Projectors*, *PA Systems*, etc.).
+2. **Provisional Hold & Quantity-Aware Conflict Prevention (`Club Organizer`):**
+   - Submits an event request with `requestedSeats <= venue.capacity`, time window `[startTime, endTime]`, and exact equipment quantities.
+   - Automatically enforces a **15-minute turnaround buffer** (`bufferEndTime = endTime + 15m`) across active holds (`PENDING_INCHARGE`, `PENDING_OSA_DEAN`, `APPROVED_OPEN`).
+   - Displays **live occupied-slot chips** for the selected venue/day with one-click snap to the next free start time, and only locks the exact equipment units requested so remaining stock stays available for other clubs.
+3. **Sequential Two-Stage Approval (`Venue In-Charge` → `OSA Dean`):**
+   - **Stage 1:** Assigned Venue In-Charge verifies room/gear readiness (`PENDING_INCHARGE` → `PENDING_OSA_DEAN`).
+   - **Stage 2:** OSA Dean sanctions the event (`PENDING_OSA_DEAN` → `APPROVED_OPEN`), permanently locking the venue and opening student registrations.
+   - Rejecting or cancelling at any stage releases room and equipment holds immediately. Cancelling an `APPROVED_OPEN` event cascades to all active student registrations and revokes their QR tokens.
+4. **Event Details, Atomic Seats & FIFO Waitlist (`Student`):**
+   - Students inspect full event details (description, organizer, venue, schedule, clearance, live seat meter) in a confirmation modal before registering.
    - Unique compound index `{ eventId: 1, studentId: 1 }` prevents duplicate registrations.
-   - Uses an atomic conditional update (`$expr: { $lt: ["$confirmedCount", "$requestedSeats"] }`) inside a MongoDB transaction so simultaneous requests never overbook the last seat.
-   - Overflow students enter a `WAITLISTED` queue and are automatically promoted in **FIFO order** (`sort: { createdAt: 1 }`) when a confirmed student cancels.
-5. **Verified Door QR Check-In (`Club Organizer`):**
-   - Validates that the scanning user is the authorized organizer for `:eventId`, that the `qrToken` belongs to `:eventId`, and blocks screenshot sharing (`409 Conflict: Duplicate Scan`) on repeat scans.
-6. **Streamed Certificates & Scoped Analytics (`Student` & `Admin/OSA Dean`):**
-   - `GET /api/registrations/:id/certificate` independently verifies `status === "CHECKED_IN"` in MongoDB and streams the certificate using **Node.js `Readable` Streams**.
-   - `GET /api/analytics` (protected for `osa_dean` / `admin`) runs **MongoDB Aggregation Pipelines** for Turnout Rate, No-Show Rate, Waitlist Conversion, and Venue Utilization.
+   - Conditional atomic seat updates inside MongoDB transactions prevent overbooking under simultaneous clicks. Overflow signups enter a `WAITLISTED` queue and auto-promote in **FIFO order** when a confirmed student cancels.
+5. **Replay-Proof Door QR Check-In (`Club Organizer` / `OSA Dean` / `Admin`):**
+   - Camera and manual-token entrance scanner verifies authorization, matches the token to the event, and blocks reused screenshots with `409 Conflict: Duplicate Scan`.
+   - Closing an event flags unscanned confirmed tickets as `NO_SHOW`.
+6. **Zero-Dependency PDF Certificates & Analytics:**
+   - `GET /api/registrations/:id/certificate` verifies `status === "CHECKED_IN"` and streams a landscape A4 PDF 1.4 certificate generated in pure Node.js (zero native/ESM font dependencies) with an **HMAC-SHA256** verification code and clickable public verify link (`/verify/:registrationId?code=...`).
+   - `GET /api/analytics` runs MongoDB aggregation pipelines for turnout rates, no-show counts, waitlist promotions, venue utilization, and an append-only audit trail.
 
 ---
 
-## 👥 4-Member Team Split
+## Tech Stack
 
-| Member | Module Ownership | Key Files |
-| :--- | :--- | :--- |
-| **Member 1** | Auth, RBAC & Resource Catalog | `models/User.js`, `models/Resource.js`, `controllers/resourceController.js` |
-| **Member 2** | Conflict Engine, 2-Stage Approvals & Audit Bus | `models/EventBooking.js`, `models/AuditLog.js`, `services/conflictService.js`, `services/auditBus.js`, `controllers/bookingController.js` |
-| **Member 3** | Atomic Registration & FIFO Waitlist Engine | `models/Registration.js`, `services/registrationService.js`, `controllers/registrationController.js` |
-| **Member 4** | QR Check-In, Certificate Stream & Analytics | `services/certificateStream.js`, `controllers/analyticsController.js` |
+| Layer | Technologies |
+| :--- | :--- |
+| **Frontend** | React 18, Vite 5, React Router 6, Tailwind CSS 3, Axios, Lucide Icons, `qrcode.react`, `html5-qrcode` |
+| **Backend** | Node.js, Express 4, MongoDB & Mongoose 8 (transactions & aggregations), JWT, `bcryptjs` |
+| **Certificates** | Pure-Node.js PDF 1.4 stream generator + HMAC-SHA256 verification (`server/services/certificateStream.js`) |
+| **Deployment** | Vercel Services (`vercel.json` routing `/api/*` & `/health` → `server/`, `/*` → `client/`) |
 
 ---
 
-## 🚀 Quick Start
+## Quick Start (Local Development)
 
 ### Ports
-- **Backend API Server**: `http://localhost:5050`
-- **Frontend Web Client**: `http://localhost:5174`
+- **Backend API:** `http://localhost:5050`
+- **Frontend Client:** `http://localhost:5174`
 
 ### 1. Backend (`server/`)
 ```bash
 cd server
-cp .env.example .env
+cp .env.example .env    # Set MONGO_URI, JWT_SECRET, CERT_SIGNING_SECRET
 npm install
-npm run seed       # Seeds demo accounts for all roles + Explore Stars venue
-npm run dev        # Starts API server on http://localhost:5050
+npm run seed            # Seeds demo users, Chitkara venues, equipment, and sample events
+npm run dev             # Starts Express API on http://localhost:5050
 ```
 
 ### 2. Frontend (`client/`)
 ```bash
 cd client
 npm install
-npm run dev        # Starts Vite app on http://localhost:5174
+npm run dev             # Starts Vite dev server on http://localhost:5174
 ```
 
+> Locally, leave `VITE_API_URL` unset so Vite proxies `/api` to `http://localhost:5050`.
+
 ---
 
-## 🔑 Demo Accounts (Password for all: `password123`)
+## Deploying on Vercel
 
-| Role | Email | Permissions / Features |
+This repo is configured for **Vercel Services** via [`vercel.json`](./vercel.json), serving both the React frontend and Express API from one deployment and domain:
+
+1. Import the repository at `vercel.com/new` and leave **Root Directory** as `./`.
+2. Add the backend environment variables (from `server/.env.example`):
+   - `MONGO_URI` — MongoDB Atlas connection string (replica set required for transactions)
+   - `JWT_SECRET` — strong random secret for auth tokens
+   - `CERT_SIGNING_SECRET` — strong random secret for HMAC certificate signing
+   - `JWT_EXPIRES_IN` — optional (default `7d`)
+3. Leave `PORT` and `VITE_API_URL` unset on Vercel.
+4. Deploy and verify `https://<your-domain>/health` returns `{"status":"OK","service":"Campus Engine API"}`.
+
+---
+
+## Demo Accounts
+
+Password for all demo accounts: **`password123`**
+
+| Role | Email | Capabilities |
 | :--- | :--- | :--- |
-| **Admin** | `admin@orchestr.edu` | Full catalog CRUD, assign in-charges, bypass approval stages, view analytics |
-| **OSA Dean** | `dean@orchestr.edu` | Stage 2 venue-lock approval (`PENDING_OSA_DEAN` → `APPROVED_OPEN`), view campus analytics |
-| **In-Charge** | `incharge@orchestr.edu` | Stage 1 approval (`PENDING_INCHARGE` → `PENDING_OSA_DEAN`) for *Explore Stars* & *Seminar Halls* |
-| **Organizer** | `organizer@orchestr.edu` | Book venues (+15m cleanup buffer), launch Door QR Scanner, complete events (flag no-shows) |
-| **Student** | `student@orchestr.edu` | Browse open events, atomic seat registration, FIFO waitlist, QR pass & certificate streaming |
+| **Admin** | `admin@orchestr.edu` | Catalog CRUD, assign in-charges, approvals, delete events, view analytics |
+| **OSA Dean** | `dean@orchestr.edu` | Stage 2 final venue lock (`PENDING_OSA_DEAN` → `APPROVED_OPEN`), analytics |
+| **Venue In-Charge** | `incharge@orchestr.edu` | Stage 1 approval (`PENDING_INCHARGE` → `PENDING_OSA_DEAN`) for assigned venues |
+| **Club Organizer** | `organizer@orchestr.edu` | Book venues & gear (+15m buffer), door QR scanner, close events |
+| **Student** | `student@orchestr.edu` | Browse events, review event dossier, register/waitlist, QR pass, PDF certificate |
 
 ---
 
-## 📡 Complete REST API Reference
+## REST API Reference
 
-### Authentication & Users
-- `POST /api/auth/signup` — Student & Organizer self-registration
-- `POST /api/auth/login` — Returns JWT token and role
-- `GET /api/auth/me` — Authenticated profile lookup
-- `GET /api/users?role=incharge` — In-Charge faculty directory (Admin / OSA Dean)
+### Auth & Users
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/auth/signup` | Public | Student & organizer self-registration |
+| `POST` | `/api/auth/login` | Public | Authenticate and return JWT + user |
+| `GET` | `/api/auth/me` | Authenticated | Current user profile |
+| `GET` | `/api/users?role=incharge` | Admin, Dean | List users (e.g., faculty in-charges) |
 
 ### Resource Catalog
-- `GET /api/resources?type=venue|equipment` — List catalog items (Explore Stars, Projectors, etc.)
-- `POST /api/resources` — Create new venue or gear (Admin only)
-- `PATCH /api/resources/:id` — Update venue capacity, in-charge, or active status (Admin only)
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/resources?type=venue\|equipment` | Organizer, In-Charge, Dean, Admin | List campus venues & shared equipment |
+| `GET` | `/api/resources/availability` | Organizer, In-Charge, Dean, Admin | Live available equipment counts for a time window |
+| `GET` | `/api/resources/:venueId/schedule` | Organizer, In-Charge, Dean, Admin | Active holds & occupied slots for a venue/day |
+| `POST` | `/api/resources` | Admin | Add venue or equipment item |
+| `PATCH` | `/api/resources/:id` | Admin | Update capacity, in-charge, or active state |
 
-### Bookings & 2-Stage Approvals
-- `GET /api/bookings?status=...&scope=mine|incharge` — Filtered bookings with seat metrics
-- `GET /api/bookings/:id` — Detailed booking record
-- `POST /api/bookings` — Provisional hold with +15m cleanup buffer & conflict engine
-- `PATCH /api/bookings/:id/incharge-approve` — Stage 1 In-Charge approval
-- `PATCH /api/bookings/:id/dean-approve` — Stage 2 OSA Dean final venue-lock
-- `PATCH /api/bookings/:id/cancel-or-reject` — Releases room & gear holds immediately
-- `PATCH /api/bookings/:id/complete` — Closes event, marks unscanned seats as `NO_SHOW`
+### Bookings & Two-Stage Approvals
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/bookings?status=...&scope=mine\|incharge` | Authenticated | Filtered bookings with seat stats |
+| `GET` | `/api/bookings/:id` | Authenticated | Single booking detail |
+| `POST` | `/api/bookings` | Organizer, Admin | Create provisional hold (+15m buffer & conflict check) |
+| `PATCH` | `/api/bookings/:id/incharge-approve` | In-Charge, Admin | Stage 1 approval → `PENDING_OSA_DEAN` |
+| `PATCH` | `/api/bookings/:id/dean-approve` | Dean, Admin | Stage 2 lock → `APPROVED_OPEN` |
+| `PATCH` | `/api/bookings/:id/cancel-or-reject` | Organizer, In-Charge, Dean, Admin | Reject/cancel & release holds (cascades if open) |
+| `PATCH` | `/api/bookings/:id/complete` | Organizer, Dean, Admin | Close event & flag unscanned seats as `NO_SHOW` |
+| `DELETE` | `/api/bookings/:id` | Admin | Permanently delete booking and related records |
 
-### Registration, Waitlist & Check-In
-- `POST /api/events/:eventId/register` — Concurrency-safe seat allotment or FIFO waitlist placement
-- `GET /api/registrations/me` — Student ticket passes & live FIFO queue positions
-- `PATCH /api/registrations/:id/cancel` — Cancels registration & auto-promotes waitlist in FIFO order
-- `GET /api/events/:eventId/registrations` — Organizer attendee roster
-- `POST /api/events/:eventId/checkin` — Door QR check-in (blocks duplicate screenshot scans)
-- `GET /api/registrations/:id/certificate` — Streams HMAC-signed attendance certificate
+### Registrations, QR Check-In & Certificates
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `POST` | `/api/events/:eventId/register` | Student | Atomic seat confirmation or FIFO waitlist |
+| `GET` | `/api/registrations/me` | Student | Student's QR passes & waitlist positions |
+| `PATCH` | `/api/registrations/:id/cancel` | Student | Cancel seat & auto-promote next waitlisted student |
+| `GET` | `/api/events/:eventId/registrations` | Organizer, Dean, Admin | Live attendee roster |
+| `POST` | `/api/events/:eventId/checkin` | Organizer, Dean, Admin | Single-use QR door check-in (`409` on duplicate) |
+| `GET` | `/api/registrations/:id/certificate` | Student, Dean, Admin | Stream HMAC-signed A4 PDF certificate |
+| `GET` | `/api/certificates/verify/:registrationId` | Public | Verify certificate authenticity via HMAC code |
 
-### Operational Analytics
-- `GET /api/analytics` — MongoDB aggregation pipelines for Turnout, No-Show, Waitlist conversion & immutable Audit Log
-
+### Analytics & Audit Trail
+| Method | Endpoint | Access | Description |
+| :--- | :--- | :--- | :--- |
+| `GET` | `/api/analytics` | Dean, Admin | Turnout, no-show, waitlist conversion, venue hours & audit log |
