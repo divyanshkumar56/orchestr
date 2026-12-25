@@ -66,7 +66,9 @@ export default function Dashboard() {
               ["PENDING_INCHARGE", "PENDING_OSA_DEAN"].includes(b.status)
             ).length,
             activeLocked: mine.filter((b) => b.status === "APPROVED_OPEN").length,
-            totalAttendees: mine.reduce((sum, b) => sum + (b.confirmedCount || 0), 0),
+            totalAttendees: mine
+              .filter((b) => b.status === "APPROVED_OPEN")
+              .reduce((sum, b) => sum + (b.confirmedCount || 0), 0),
           });
         } else if (user.role === "incharge") {
           const [inchargeRes, resourcesRes] = await Promise.all([
@@ -112,16 +114,7 @@ export default function Dashboard() {
       }
     }
     loadData();
-    const isStudent = user.role === "student";
-  const registeredEventMap = new Map();
-  myTickets.forEach((t) => {
-    if (t.eventId && t.status !== "CANCELLED") {
-      registeredEventMap.set(t.eventId._id, t);
-    }
-  });
-  const showRightColumn = !isStudent || myTickets.length > 0;
-
-  return () => {
+    return () => {
       isMounted = false;
     };
   }, [user]);
@@ -133,7 +126,7 @@ export default function Dashboard() {
       registeredEventMap.set(t.eventId._id, t);
     }
   });
-  const showRightColumn = !isStudent || myTickets.length > 0;
+  const showRightColumn = isStudent && myTickets.length > 0;
 
   return (
     <div>
@@ -237,7 +230,7 @@ export default function Dashboard() {
                       ? { label: "Pending", tone: "amber" }
                       : { label: "All clear", tone: "emerald" }
                   }
-                  hint="Provisional holds active"
+                  hint="Awaiting approval"
                   tone="sky"
                   delay={40}
                 />
@@ -407,27 +400,43 @@ export default function Dashboard() {
               }
             />
           ) : (
-            <div className="space-y-4">
+            <div className={showRightColumn ? "space-y-4" : "grid gap-4 md:grid-cols-2"}>
               {recentBookings.map((b) => {
                 const existingReg = isStudent ? registeredEventMap.get(b._id) : null;
                 const isFull = (b.confirmedCount || 0) >= b.requestedSeats;
                 return (
-                <div key={b._id} className="glass glass-hover p-5">
-                  <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
-                    <div>
-                      <div className="flex flex-wrap items-center gap-2">
+                <div
+                  key={b._id}
+                  className="glass glass-hover flex h-full flex-col p-5"
+                >
+                  {isStudent ? (
+                    <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
+                      <div className="min-w-0">
                         <h3 className="text-base font-semibold text-zinc-100">{b.title}</h3>
-                        {!isStudent && <StatusBadge status={b.status} />}
+                        <p className="mt-1 text-xs text-zinc-400">
+                          <span className="font-medium text-amber-300">{b.clubName}</span> ·{" "}
+                          {b.venueId?.name || "Campus Venue"} ({b.venueId?.building || "Main"})
+                        </p>
                       </div>
-                      <p className="mt-1 text-xs text-zinc-400">
+                      <span className="shrink-0 whitespace-nowrap font-mono text-xs text-zinc-500">
+                        {fmtDateTime(b.startTime)}
+                      </span>
+                    </div>
+                  ) : (
+                    <div className="mb-3">
+                      <div className="mb-2.5 flex items-center justify-between gap-2">
+                        <StatusBadge status={b.status} />
+                        <span className="shrink-0 whitespace-nowrap font-mono text-xs text-zinc-500">
+                          {fmtDateTime(b.startTime)}
+                        </span>
+                      </div>
+                      <h3 className="truncate text-base font-semibold text-zinc-100">{b.title}</h3>
+                      <p className="mt-1 truncate text-xs text-zinc-400">
                         <span className="font-medium text-amber-300">{b.clubName}</span> ·{" "}
                         {b.venueId?.name || "Campus Venue"} ({b.venueId?.building || "Main"})
                       </p>
                     </div>
-                    <span className="font-mono text-xs text-zinc-500">
-                      {fmtDateTime(b.startTime)}
-                    </span>
-                  </div>
+                  )}
 
                   {!isStudent && (
                     <div className="my-4">
@@ -435,8 +444,8 @@ export default function Dashboard() {
                     </div>
                   )}
 
-                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 pt-3.5">
-                    <div className="w-full sm:w-1/2">
+                  <div className="mt-auto flex flex-wrap items-center justify-between gap-4 border-t border-zinc-800/80 pt-3.5">
+                    <div className={showRightColumn ? "w-full sm:w-1/2" : "min-w-[160px] flex-1"}>
                       <SeatBar
                         confirmed={b.confirmedCount || 0}
                         total={b.requestedSeats}
@@ -495,108 +504,39 @@ export default function Dashboard() {
           )}
         </section>
 
-        {/* Right Column */}
+        {/* Right Column (Student Recent Passes only) */}
         {showRightColumn && (
-          <section className="space-y-6">
-            {!isStudent && (
-              <div className="glass p-5">
-                <h3 className="mb-3 text-sm font-semibold text-zinc-100">Shortcuts</h3>
-                <div className="space-y-2">
-                  {user.role === "organizer" && (
-                    <>
-                      <Link
-                        to="/book"
-                        className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <CalendarPlus className="h-4 w-4 text-amber-400" /> Request Venue Booking
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                      </Link>
-                      <Link
-                        to="/my-events"
-                        className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <CalendarCheck className="h-4 w-4 text-emerald-400" /> Door Scanners &amp;
-                          Rosters
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                      </Link>
-                    </>
-                  )}
-
-                  {["incharge", "osa_dean", "admin"].includes(user.role) && (
-                    <>
-                      <Link
-                        to="/approvals"
-                        className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <ShieldCheck className="h-4 w-4 text-sky-400" /> Pending Approvals Queue
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                      </Link>
-                      {["osa_dean", "admin"].includes(user.role) && (
-                        <Link
-                          to="/analytics"
-                          className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                        >
-                          <span className="flex items-center gap-2.5">
-                            <TrendingUp className="h-4 w-4 text-indigo-400" /> Campus Analytics
-                          </span>
-                          <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                        </Link>
-                      )}
-                      <Link
-                        to="/catalog"
-                        className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                      >
-                        <span className="flex items-center gap-2.5">
-                          <Building2 className="h-4 w-4 text-amber-400" /> Venue &amp; Gear Catalog
-                        </span>
-                        <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                      </Link>
-                    </>
-                  )}
-                </div>
-              </div>
-            )}
-
-            {isStudent && myTickets.length > 0 && (
-              <div>
-                <div className="mb-4 flex items-center justify-between">
-                  <h2 className="text-base font-semibold text-zinc-100">Recent Passes</h2>
+          <section>
+            <div className="mb-4 flex items-center justify-between">
+              <h2 className="text-base font-semibold text-zinc-100">Recent Passes</h2>
+              <Link
+                to="/tickets"
+                className="flex items-center gap-1 text-xs font-medium text-amber-400 hover:text-amber-300"
+              >
+                View all <ArrowRight className="h-3.5 w-3.5" />
+              </Link>
+            </div>
+            <div className="glass p-4">
+              <div className="space-y-2">
+                {myTickets.slice(0, 3).map((t) => (
                   <Link
+                    key={t._id}
                     to="/tickets"
-                    className="flex items-center gap-1 text-xs font-medium text-amber-400 hover:text-amber-300"
+                    className="flex items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs transition hover:border-zinc-700 hover:bg-carbon-850"
                   >
-                    View all <ArrowRight className="h-3.5 w-3.5" />
+                    <div className="min-w-0 pr-1">
+                      <p className="truncate font-semibold text-zinc-100">
+                        {t.eventId?.title}
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-[11px] text-zinc-500">
+                        {fmtDateTime(t.eventId?.startTime)}
+                      </p>
+                    </div>
+                    <StatusBadge status={t.status} />
                   </Link>
-                </div>
-                <div className="glass p-4">
-                  <div className="space-y-2">
-                    {myTickets.slice(0, 3).map((t) => (
-                      <Link
-                        key={t._id}
-                        to="/tickets"
-                        className="flex items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs transition hover:border-zinc-700 hover:bg-carbon-850"
-                      >
-                        <div className="min-w-0 pr-1">
-                          <p className="truncate font-semibold text-zinc-100">
-                            {t.eventId?.title}
-                          </p>
-                          <p className="mt-0.5 truncate font-mono text-[11px] text-zinc-500">
-                            {fmtDateTime(t.eventId?.startTime)}
-                          </p>
-                        </div>
-                        <StatusBadge status={t.status} />
-                      </Link>
-                    ))}
-                  </div>
-                </div>
+                ))}
               </div>
-            )}
+            </div>
           </section>
         )}
       </div>
