@@ -1,5 +1,7 @@
 # Orchestr — Campus Venue-Lock & Event Operations Platform
 
+**Live Demo:** [https://orchestr-taupe.vercel.app](https://orchestr-taupe.vercel.app)
+
 A full-stack MERN platform that coordinates **campus venue & shared equipment reservations** (with two-stage In-Charge → OSA Dean approvals) alongside **concurrency-safe event registrations, FIFO waitlists, duplicate-proof QR door check-ins, HMAC-signed PDF certificates, and operational analytics**.
 
 > **Project note:** Originally started as a campus group project (full commit history preserved for all contributors), then redesigned and extended here with a matte carbon-dark UI, quantity-aware equipment locking, live slot scheduling, an event dossier confirmation flow, a zero-dependency Node.js PDF 1.4 certificate generator, and Vercel Services deployment.
