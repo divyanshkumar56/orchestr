@@ -54,10 +54,7 @@ export default function Dashboard() {
             attended: tickets.filter((t) => t.status === "CHECKED_IN").length,
           });
         } else if (user.role === "organizer") {
-          const [myEventsRes] = await Promise.all([
-            api.get("/bookings?scope=mine"),
-            api.get("/bookings?status=APPROVED_OPEN"),
-          ]);
+          const myEventsRes = await api.get("/bookings?scope=mine");
           if (!isMounted) return;
           const mine = myEventsRes.data.bookings || [];
           setRecentBookings(mine.slice(0, 4));

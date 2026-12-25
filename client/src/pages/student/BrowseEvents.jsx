@@ -11,6 +11,8 @@ import {
   User,
   ShieldCheck,
   Info,
+  Search,
+  X,
 } from "lucide-react";
 import { useToast } from "../../context/ToastContext";
 import api, { errMsg } from "../../api/client";
@@ -31,6 +33,8 @@ export default function BrowseEvents() {
   const [events, setEvents] = useState([]);
   const [myTickets, setMyTickets] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [filterMode, setFilterMode] = useState("all");
+  const [searchQuery, setSearchQuery] = useState("");
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [registeringId, setRegisteringId] = useState(null);
 
@@ -80,6 +84,36 @@ export default function BrowseEvents() {
     }
   });
 
+  const activeTicketsCount = myTickets.filter((t) =>
+    ["CONFIRMED", "WAITLISTED", "CHECKED_IN"].includes(t.status)
+  ).length;
+  const openSeatsCount = events.filter(
+    (e) => (e.confirmedCount || 0) < e.requestedSeats
+  ).length;
+  const registeredCount = events.filter((e) => registeredEventMap.has(e._id)).length;
+
+  const normalizedQuery = searchQuery.trim().toLowerCase();
+  const filteredEvents = events.filter((e) => {
+    const isFull = (e.confirmedCount || 0) >= e.requestedSeats;
+    const isRegistered = registeredEventMap.has(e._id);
+    const matchesFilter =
+      filterMode === "all" ||
+      (filterMode === "open" && !isFull) ||
+      (filterMode === "registered" && isRegistered);
+    if (!matchesFilter) return false;
+    if (!normalizedQuery) return true;
+    const haystack = [
+      e.title,
+      e.clubName,
+      e.venueId?.name,
+      e.venueId?.building,
+    ]
+      .filter(Boolean)
+      .join(" ")
+      .toLowerCase();
+    return haystack.includes(normalizedQuery);
+  });
+
   const selectedReg = selectedEvent ? registeredEventMap.get(selectedEvent._id) : null;
   const selectedIsFull = selectedEvent
     ? (selectedEvent.confirmedCount || 0) >= selectedEvent.requestedSeats
@@ -94,10 +128,57 @@ export default function BrowseEvents() {
         subtitle="Discover and register for upcoming workshops, hackathons, and club sessions."
         actions={
           <Link to="/tickets" className="btn btn-ghost btn-sm">
-            <Ticket className="h-4 w-4 text-emerald-400" /> My Tickets ({myTickets.length})
+            <Ticket className="h-4 w-4 text-emerald-400" /> My Tickets ({activeTicketsCount})
           </Link>
         }
       />
+
+      {!loading && events.length > 0 && (
+        <div className="mb-6 flex flex-col items-center justify-between gap-3 sm:flex-row">
+          <div className="inline-flex w-full items-center gap-1 rounded-xl border border-zinc-800 bg-carbon-900 p-1 shadow-card sm:w-auto">
+            {[
+              { key: "all", label: `All (${events.length})` },
+              { key: "open", label: `Seats Open (${openSeatsCount})` },
+              { key: "registered", label: `Registered (${registeredCount})` },
+            ].map((tab) => (
+              <button
+                key={tab.key}
+                type="button"
+                onClick={() => setFilterMode(tab.key)}
+                className={`flex-1 whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition sm:flex-none ${
+                  filterMode === tab.key
+                    ? "bg-zinc-100 font-semibold text-zinc-950"
+                    : "text-zinc-400 hover:bg-carbon-800 hover:text-zinc-100"
+                }`}
+              >
+                {tab.label}
+              </button>
+            ))}
+          </div>
+
+          <div className="relative w-full sm:w-72">
+            <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
+            <input
+              type="text"
+              placeholder="Search event, club, or venue..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="input py-2 pl-9 pr-8 text-xs"
+              aria-label="Search open campus events"
+            />
+            {searchQuery && (
+              <button
+                type="button"
+                onClick={() => setSearchQuery("")}
+                className="absolute right-2.5 top-1/2 -translate-y-1/2 rounded p-0.5 text-zinc-500 transition hover:text-zinc-200"
+                aria-label="Clear event search"
+              >
+                <X className="h-3.5 w-3.5" />
+              </button>
+            )}
+          </div>
+        </div>
+      )}
 
       {loading ? (
         <LoadingGrid count={6} />
@@ -107,9 +188,27 @@ export default function BrowseEvents() {
           title="No open events available"
           message="Once venue bookings pass In-Charge and Dean approval, they appear here for student registration."
         />
+      ) : filteredEvents.length === 0 ? (
+        <EmptyState
+          icon={Search}
+          title="No matching events"
+          message="Try clearing your search or switching filters."
+          action={
+            <button
+              type="button"
+              onClick={() => {
+                setSearchQuery("");
+                setFilterMode("all");
+              }}
+              className="btn btn-ghost btn-sm"
+            >
+              Clear filters
+            </button>
+          }
+        />
       ) : (
         <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
-          {events.map((e) => {
+          {filteredEvents.map((e) => {
             const existingReg = registeredEventMap.get(e._id);
             const isFull = (e.confirmedCount || 0) >= e.requestedSeats;
 
