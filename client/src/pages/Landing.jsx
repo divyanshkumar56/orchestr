@@ -43,7 +43,7 @@ const VENUE_BOARDS = [
   },
   {
     id: "turing",
-    name: "Turing Seminar Hall",
+    name: "Turing Block — Seminar Hall",
     block: "Turing Block",
     capacity: 150,
     incharge: "Prof. Rohan Verma",
@@ -193,7 +193,7 @@ export default function Landing() {
               Live Preview
             </a>
             <a href="#architecture" className="transition hover:text-zinc-100">
-              Workflow
+              Safeguards
             </a>
             <a href="#spaces" className="transition hover:text-zinc-100">
               Venues
@@ -203,14 +203,9 @@ export default function Landing() {
             </a>
           </nav>
 
-          <div className="flex items-center gap-2.5">
-            <Link to="/login" className="btn btn-ghost btn-sm">
-              Sign in
-            </Link>
-            <Link to="/login" className="btn btn-primary btn-sm">
-              Open Portal <ArrowRight className="h-3.5 w-3.5" />
-            </Link>
-          </div>
+          <Link to="/login" className="btn btn-primary btn-sm">
+            Sign in <ArrowRight className="h-3.5 w-3.5" />
+          </Link>
         </div>
       </header>
 
@@ -283,9 +278,6 @@ export default function Landing() {
             <div className="flex items-center gap-2.5">
               <Building2 className="h-4 w-4 text-amber-400" />
               <span className="text-xs font-semibold text-zinc-200">Live Venue Board</span>
-              <span className="hidden text-xs text-zinc-500 sm:inline">
-                · Click a space to inspect today&apos;s holds
-              </span>
             </div>
 
             <div className="flex flex-wrap gap-1.5">
@@ -454,34 +446,6 @@ export default function Landing() {
               </div>
             </div>
           </div>
-
-          {/* Symmetric 3-column operational highlights bar */}
-          <div className="grid divide-y divide-zinc-800/80 border-t border-zinc-800/80 bg-carbon-950/60 sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-            <div className="px-6 py-3.5">
-              <p className="font-mono text-[10.5px] uppercase tracking-wider text-zinc-500">
-                Turnaround Lock
-              </p>
-              <p className="mt-0.5 text-sm font-semibold text-zinc-100">
-                +15 min <span className="font-normal text-zinc-400">auto cleanup gap</span>
-              </p>
-            </div>
-            <div className="px-6 py-3.5">
-              <p className="font-mono text-[10.5px] uppercase tracking-wider text-zinc-500">
-                Approval Chain
-              </p>
-              <p className="mt-0.5 text-sm font-semibold text-zinc-100">
-                2-Stage <span className="font-normal text-zinc-400">In-Charge → OSA Dean</span>
-              </p>
-            </div>
-            <div className="px-6 py-3.5">
-              <p className="font-mono text-[10.5px] uppercase tracking-wider text-zinc-500">
-                Attendance Proof
-              </p>
-              <p className="mt-0.5 text-sm font-semibold text-zinc-100">
-                HMAC-256 <span className="font-normal text-zinc-400">signed PDF certificates</span>
-              </p>
-            </div>
-          </div>
         </div>
       </section>
 
@@ -535,12 +499,7 @@ export default function Landing() {
               Configured for real Chitkara venues.
             </h2>
           </div>
-          <Link
-            to="/login"
-            className="inline-flex items-center gap-1.5 text-sm font-medium text-amber-400 hover:text-amber-300"
-          >
-            View full catalog <ArrowRight className="h-4 w-4" />
-          </Link>
+          <span className="font-mono text-xs text-zinc-500">Showing 8 of 12 venues</span>
         </Reveal>
 
         <Reveal delay={60} className="mt-8">

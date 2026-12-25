@@ -85,3 +85,42 @@ export function fmtEquipmentList(booking, emptyLabel = "None") {
   if (items.length === 0) return emptyLabel;
   return items.map((item) => `${item.name} × ${item.quantity}`).join(", ");
 }
+
+export function slugify(text = "") {
+  return String(text)
+    .trim()
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "") || "export";
+}
+
+function escapeCsvCell(value) {
+  let str = value == null ? "" : String(value);
+  // Prevent spreadsheet formula injection (CSV cells starting with =, +, -, @, tab, CR)
+  if (/^[=+\-@\t\r]/.test(str)) {
+    str = `'${str}`;
+  }
+  if (/[",\r\n]/.test(str)) {
+    return `"${str.replace(/"/g, '""')}"`;
+  }
+  return str;
+}
+
+/** Triggers a browser CSV download with UTF-8 BOM so Excel opens names cleanly. */
+export function downloadCsv(filename, headers, rows) {
+  const lines = [
+    headers.map(escapeCsvCell).join(","),
+    ...rows.map((row) => row.map(escapeCsvCell).join(",")),
+  ];
+  const blob = new Blob([`\uFEFF${lines.join("\r\n")}`], {
+    type: "text/csv;charset=utf-8;",
+  });
+  const url = URL.createObjectURL(blob);
+  const link = document.createElement("a");
+  link.href = url;
+  link.setAttribute("download", filename);
+  document.body.appendChild(link);
+  link.click();
+  link.remove();
+  URL.revokeObjectURL(url);
+}

@@ -8,11 +8,12 @@ import {
   ArrowLeft,
   Camera,
   Keyboard,
+  Download,
 } from "lucide-react";
 import { useToast } from "../../context/ToastContext";
 import api, { errMsg } from "../../api/client";
 import { PageHeader, StatusBadge, Spinner, LoadingGrid } from "../../components/ui";
-import { fmtDateTime } from "../../utils/format";
+import { downloadCsv, fmtDateTime, slugify } from "../../utils/format";
 
 export default function DoorScanner() {
   const { eventId } = useParams();
@@ -110,6 +111,45 @@ export default function DoorScanner() {
 
   const checkedInCount = attendees.filter((a) => a.status === "CHECKED_IN").length;
   const confirmedCount = attendees.filter((a) => a.status === "CONFIRMED").length;
+
+  function handleExportAttendanceCsv() {
+    const records = attendees.filter((a) => a.status === "CHECKED_IN");
+
+    if (records.length === 0) {
+      toast.warn("No checked-in attendees to export yet.");
+      return;
+    }
+
+    const headers = [
+      "Event",
+      "Club",
+      "Venue",
+      "Student Name",
+      "Email",
+      "Department",
+      "Status",
+      "Registered At",
+      "Check-In Time",
+    ];
+    const rows = records.map((a) => [
+      event?.title || "",
+      event?.clubName || "",
+      event?.venueId?.name || "",
+      a.studentId?.name || "",
+      a.studentId?.email || "",
+      a.studentId?.department || "",
+      a.status,
+      a.createdAt ? new Date(a.createdAt).toLocaleString("en-IN") : "",
+      a.checkedInAt ? new Date(a.checkedInAt).toLocaleString("en-IN") : "",
+    ]);
+
+    downloadCsv(`${slugify(event?.title || "event")}-duty-leave-attendance.csv`, headers, rows);
+    toast.success(
+      `Exported ${records.length} checked-in ${
+        records.length === 1 ? "record" : "records"
+      } to CSV.`
+    );
+  }
 
   return (
     <div>
@@ -259,16 +299,25 @@ export default function DoorScanner() {
 
           {/* Right Column: Live Attendee Roster */}
           <div className="glass flex h-[580px] flex-col p-6">
-            <div className="mb-4 flex items-center justify-between border-b border-zinc-800 pb-4">
+            <div className="mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
               <div>
                 <h3 className="text-sm font-semibold text-zinc-100">Live Attendee Roster</h3>
                 <p className="mt-0.5 text-xs text-zinc-400">
-                  {attendees.length} total registrations
+                  {attendees.length} total registrations ·{" "}
+                  <span className="font-mono font-semibold text-emerald-400">
+                    {checkedInCount} / {attendees.length} scanned
+                  </span>
                 </p>
               </div>
-              <span className="font-mono text-xs font-semibold text-emerald-400">
-                {checkedInCount} / {attendees.length} scanned
-              </span>
+              <button
+                type="button"
+                onClick={handleExportAttendanceCsv}
+                disabled={checkedInCount === 0}
+                className="btn btn-ghost btn-sm"
+                title="Download Duty Leave CSV of verified checked-in students"
+              >
+                <Download className="h-3.5 w-3.5 text-emerald-400" /> Export Attendance CSV
+              </button>
             </div>
 
             <div className="flex-1 space-y-2 overflow-y-auto pr-1">
