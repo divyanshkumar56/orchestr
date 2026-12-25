@@ -118,37 +118,47 @@ async function doorCheckIn(req, res, next) {
       });
     }
 
-    // Rule 3B: Verify the registration belongs to THIS specific eventId and matches qrToken
-    const registration = await Registration.findOne({
+    // Rule 3B: Atomically claim CONFIRMED ticket for THIS specific eventId + qrToken (race-safe)
+    const tokenFilter = {
       eventId: event._id,
       qrToken: String(qrToken).trim(),
-    }).populate("studentId", "name email department");
+    };
+    const registration = await Registration.findOneAndUpdate(
+      { ...tokenFilter, status: "CONFIRMED" },
+      {
+        $set: {
+          status: "CHECKED_IN",
+          checkedInAt: new Date(),
+          checkedInBy: req.user._id,
+        },
+      },
+      { new: true }
+    ).populate("studentId", "name email department");
 
     if (!registration) {
-      return res.status(404).json({
-        error: "Invalid QR token or ticket does not belong to this event",
-      });
-    }
+      const existing = await Registration.findOne(tokenFilter).populate(
+        "studentId",
+        "name email department"
+      );
 
-    // Duplicate-Scan Prevention
-    if (registration.status === "CHECKED_IN") {
-      return res.status(409).json({
-        error: "DUPLICATE_SCAN_BLOCKED: Ticket has already been scanned",
-        checkedInAt: registration.checkedInAt,
-        student: registration.studentId,
-      });
-    }
+      if (!existing) {
+        return res.status(404).json({
+          error: "Invalid QR token or ticket does not belong to this event",
+        });
+      }
 
-    if (registration.status !== "CONFIRMED") {
+      if (existing.status === "CHECKED_IN") {
+        return res.status(409).json({
+          error: "DUPLICATE_SCAN_BLOCKED: Ticket has already been scanned",
+          checkedInAt: existing.checkedInAt,
+          student: existing.studentId,
+        });
+      }
+
       return res.status(400).json({
-        error: `Ticket cannot be checked in from status: ${registration.status}`,
+        error: `Ticket cannot be checked in from status: ${existing.status}`,
       });
     }
-
-    registration.status = "CHECKED_IN";
-    registration.checkedInAt = new Date();
-    registration.checkedInBy = req.user._id;
-    await registration.save();
 
     auditBus.emit("log", {
       actorId: req.user._id,
@@ -198,37 +208,45 @@ async function manualDoorCheckIn(req, res, next) {
       });
     }
 
-    const registration = await Registration.findOne({
-      _id: registrationId,
-      eventId: event._id,
-    })
+    // Atomically transition CONFIRMED -> CHECKED_IN (prevents simultaneous double check-in)
+    const regFilter = { _id: registrationId, eventId: event._id };
+    const registration = await Registration.findOneAndUpdate(
+      { ...regFilter, status: "CONFIRMED" },
+      {
+        $set: {
+          status: "CHECKED_IN",
+          checkedInAt: new Date(),
+          checkedInBy: req.user._id,
+        },
+      },
+      { new: true }
+    )
       .select("-qrToken")
       .populate("studentId", "name email department");
 
     if (!registration) {
-      return res.status(404).json({
-        error: "Registration not found for this event",
-      });
-    }
+      const existing = await Registration.findOne(regFilter)
+        .select("-qrToken")
+        .populate("studentId", "name email department");
 
-    if (registration.status === "CHECKED_IN") {
-      return res.status(409).json({
-        error: "DUPLICATE_SCAN_BLOCKED: Student is already checked in",
-        checkedInAt: registration.checkedInAt,
-        student: registration.studentId,
-      });
-    }
+      if (!existing) {
+        return res.status(404).json({
+          error: "Registration not found for this event",
+        });
+      }
 
-    if (registration.status !== "CONFIRMED") {
+      if (existing.status === "CHECKED_IN") {
+        return res.status(409).json({
+          error: "DUPLICATE_SCAN_BLOCKED: Student is already checked in",
+          checkedInAt: existing.checkedInAt,
+          student: existing.studentId,
+        });
+      }
+
       return res.status(400).json({
-        error: `Manual check-in is only allowed for CONFIRMED tickets (current: ${registration.status})`,
+        error: `Manual check-in is only allowed for CONFIRMED tickets (current: ${existing.status})`,
       });
     }
-
-    registration.status = "CHECKED_IN";
-    registration.checkedInAt = new Date();
-    registration.checkedInBy = req.user._id;
-    await registration.save();
 
     auditBus.emit("log", {
       actorId: req.user._id,

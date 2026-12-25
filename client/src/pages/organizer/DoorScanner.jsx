@@ -55,40 +55,6 @@ export default function DoorScanner() {
     }
   }
 
-  async function handleManualCheckIn(registration) {
-    if (!registration?._id || processing || manualBusyId) return;
-    setManualBusyId(registration._id);
-    try {
-      const res = await api.post(
-        `/events/${eventId}/registrations/${registration._id}/manual-checkin`,
-        { reason: "Manual door override (QR unavailable)" }
-      );
-      const reg = res.data.registration;
-      setLastScanResult({
-        success: true,
-        isManual: true,
-        message: "Manual override recorded and audit-logged.",
-        student: reg.studentId,
-        checkedInAt: reg.checkedInAt,
-      });
-      toast.success(`Manual check-in verified for ${reg.studentId?.name || "Student"}!`);
-      await loadData();
-    } catch (err) {
-      const errorMsg = errMsg(err);
-      const isDuplicate = err.response?.status === 409;
-      setLastScanResult({
-        success: false,
-        isDuplicate,
-        message: errorMsg,
-        checkedInAt: err.response?.data?.checkedInAt,
-        student: err.response?.data?.student,
-      });
-      toast.error(isDuplicate ? "Student is already checked in!" : errorMsg);
-    } finally {
-      setManualBusyId(null);
-    }
-  }
-
   useEffect(() => {
     loadData();
   }, [eventId]);

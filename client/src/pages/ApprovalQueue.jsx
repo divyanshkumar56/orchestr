@@ -30,13 +30,19 @@ export default function ApprovalQueue() {
   const isAdmin = user.role === "admin";
 
   const [searchParams] = useSearchParams();
-  const initialTab = searchParams.get("tab");
+  const tabParam = searchParams.get("tab");
   const validTabs = ["pending", "active_holds", "history"];
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState(
-    validTabs.includes(initialTab) ? initialTab : "pending"
+    validTabs.includes(tabParam) ? tabParam : "pending"
   );
+
+  useEffect(() => {
+    if (validTabs.includes(tabParam)) {
+      setActiveTab(tabParam);
+    }
+  }, [tabParam]);
 
   const [selectedBooking, setSelectedBooking] = useState(null);
   const [actionType, setActionType] = useState(null);
