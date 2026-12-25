@@ -180,20 +180,20 @@ export default function Landing() {
     <div className="min-h-screen bg-carbon-950 text-zinc-200">
       {/* Top bar */}
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-carbon-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8">
-          <Link to="/" className="flex items-center gap-2.5">
+        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr]">
+          <Link to="/" className="flex items-center gap-2.5 md:justify-self-start">
             <Logo size={28} />
             <span className="font-display text-base font-bold tracking-tight text-zinc-100">
               Orchestr
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-7 text-sm font-medium text-zinc-400 md:flex">
+          <nav className="hidden items-center gap-7 text-sm font-medium text-zinc-400 md:flex md:justify-self-center">
             <a href="#preview" className="transition hover:text-zinc-100">
               Live Preview
             </a>
             <a href="#architecture" className="transition hover:text-zinc-100">
-              Safeguards
+              Workflow
             </a>
             <a href="#spaces" className="transition hover:text-zinc-100">
               Venues
@@ -203,7 +203,7 @@ export default function Landing() {
             </a>
           </nav>
 
-          <Link to="/login" className="btn btn-primary btn-sm">
+          <Link to="/login" className="btn btn-primary btn-sm md:justify-self-end">
             Sign in <ArrowRight className="h-3.5 w-3.5" />
           </Link>
         </div>
