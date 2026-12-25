@@ -11,6 +11,8 @@ import {
   Users,
   Clock,
   ArrowRight,
+  CheckCircle2,
+  Hourglass,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import api, { errMsg } from "../api/client";
@@ -23,7 +25,7 @@ import {
   EmptyState,
   LoadingGrid,
 } from "../components/ui";
-import { fmtDateTime, fmtRange, ROLE_LABELS, firstName } from "../utils/format";
+import { fmtDateTime, ROLE_LABELS, firstName } from "../utils/format";
 
 export default function Dashboard() {
   const { user } = useAuth();
@@ -110,10 +112,28 @@ export default function Dashboard() {
       }
     }
     loadData();
-    return () => {
+    const isStudent = user.role === "student";
+  const registeredEventMap = new Map();
+  myTickets.forEach((t) => {
+    if (t.eventId && t.status !== "CANCELLED") {
+      registeredEventMap.set(t.eventId._id, t);
+    }
+  });
+  const showRightColumn = !isStudent || myTickets.length > 0;
+
+  return () => {
       isMounted = false;
     };
   }, [user]);
+
+  const isStudent = user.role === "student";
+  const registeredEventMap = new Map();
+  myTickets.forEach((t) => {
+    if (t.eventId && t.status !== "CANCELLED") {
+      registeredEventMap.set(t.eventId._id, t);
+    }
+  });
+  const showRightColumn = !isStudent || myTickets.length > 0;
 
   return (
     <div>
@@ -344,7 +364,7 @@ export default function Dashboard() {
 
       {/* Main Content Area */}
       <div className="grid gap-7 lg:grid-cols-3">
-        <section className="lg:col-span-2">
+        <section className={showRightColumn ? "lg:col-span-2" : "lg:col-span-3"}>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-base font-semibold text-zinc-100">
               {user.role === "student"
@@ -388,13 +408,16 @@ export default function Dashboard() {
             />
           ) : (
             <div className="space-y-4">
-              {recentBookings.map((b) => (
+              {recentBookings.map((b) => {
+                const existingReg = isStudent ? registeredEventMap.get(b._id) : null;
+                const isFull = (b.confirmedCount || 0) >= b.requestedSeats;
+                return (
                 <div key={b._id} className="glass glass-hover p-5">
                   <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                     <div>
                       <div className="flex flex-wrap items-center gap-2">
                         <h3 className="text-base font-semibold text-zinc-100">{b.title}</h3>
-                        <StatusBadge status={b.status} />
+                        {!isStudent && <StatusBadge status={b.status} />}
                       </div>
                       <p className="mt-1 text-xs text-zinc-400">
                         <span className="font-medium text-amber-300">{b.clubName}</span> ·{" "}
@@ -406,7 +429,7 @@ export default function Dashboard() {
                     </span>
                   </div>
 
-                  {user.role !== "student" && (
+                  {!isStudent && (
                     <div className="my-4">
                       <StatusPipeline booking={b} />
                     </div>
@@ -421,10 +444,37 @@ export default function Dashboard() {
                       />
                     </div>
                     <div className="flex items-center gap-2">
-                      {user.role === "student" && b.status === "APPROVED_OPEN" && (
-                        <Link to="/events" className="btn btn-primary btn-sm">
-                          Register Seat
-                        </Link>
+                      {isStudent && b.status === "APPROVED_OPEN" && (
+                        existingReg ? (
+                          <div className="flex items-center gap-3">
+                            <span className="inline-flex items-center gap-1.5 text-xs font-medium text-zinc-200">
+                              {existingReg.status === "WAITLISTED" ? (
+                                <Hourglass className="h-3.5 w-3.5 text-amber-400" />
+                              ) : (
+                                <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
+                              )}
+                              {existingReg.status === "CHECKED_IN"
+                                ? "Checked In"
+                                : existingReg.status === "CONFIRMED"
+                                ? "Confirmed"
+                                : "Waitlisted"}
+                            </span>
+                            <Link
+                              to="/tickets"
+                              className="inline-flex items-center gap-1 text-xs font-medium text-amber-400 hover:text-amber-300"
+                            >
+                              View <ArrowRight className="h-3 w-3" />
+                            </Link>
+                          </div>
+                        ) : isFull ? (
+                          <Link to="/events" className="btn btn-ghost btn-sm">
+                            <Hourglass className="h-3.5 w-3.5 text-amber-400" /> Join Waitlist
+                          </Link>
+                        ) : (
+                          <Link to="/events" className="btn btn-primary btn-sm">
+                            Register Seat
+                          </Link>
+                        )
                       )}
                       {user.role === "organizer" && b.status === "APPROVED_OPEN" && (
                         <Link to={`/my-events/${b._id}/scanner`} className="btn btn-primary btn-sm">
@@ -439,121 +489,116 @@ export default function Dashboard() {
                     </div>
                   </div>
                 </div>
-              ))}
+                );
+              })}
             </div>
           )}
         </section>
 
         {/* Right Column */}
-        <section className="space-y-6">
-          <div className="glass p-5">
-            <h3 className="mb-3 text-sm font-semibold text-zinc-100">Shortcuts</h3>
-            <div className="space-y-2">
-              {user.role === "student" && (
-                <>
-                  <Link
-                    to="/events"
-                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <CalendarCheck className="h-4 w-4 text-emerald-400" /> Browse Open Events
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                  </Link>
+        {showRightColumn && (
+          <section className="space-y-6">
+            {!isStudent && (
+              <div className="glass p-5">
+                <h3 className="mb-3 text-sm font-semibold text-zinc-100">Shortcuts</h3>
+                <div className="space-y-2">
+                  {user.role === "organizer" && (
+                    <>
+                      <Link
+                        to="/book"
+                        className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <CalendarPlus className="h-4 w-4 text-amber-400" /> Request Venue Booking
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
+                      </Link>
+                      <Link
+                        to="/my-events"
+                        className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <CalendarCheck className="h-4 w-4 text-emerald-400" /> Door Scanners &amp;
+                          Rosters
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
+                      </Link>
+                    </>
+                  )}
+
+                  {["incharge", "osa_dean", "admin"].includes(user.role) && (
+                    <>
+                      <Link
+                        to="/approvals"
+                        className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <ShieldCheck className="h-4 w-4 text-sky-400" /> Pending Approvals Queue
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
+                      </Link>
+                      {["osa_dean", "admin"].includes(user.role) && (
+                        <Link
+                          to="/analytics"
+                          className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
+                        >
+                          <span className="flex items-center gap-2.5">
+                            <TrendingUp className="h-4 w-4 text-indigo-400" /> Campus Analytics
+                          </span>
+                          <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
+                        </Link>
+                      )}
+                      <Link
+                        to="/catalog"
+                        className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
+                      >
+                        <span className="flex items-center gap-2.5">
+                          <Building2 className="h-4 w-4 text-amber-400" /> Venue &amp; Gear Catalog
+                        </span>
+                        <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
+                      </Link>
+                    </>
+                  )}
+                </div>
+              </div>
+            )}
+
+            {isStudent && myTickets.length > 0 && (
+              <div>
+                <div className="mb-4 flex items-center justify-between">
+                  <h2 className="text-base font-semibold text-zinc-100">Recent Passes</h2>
                   <Link
                     to="/tickets"
-                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
+                    className="flex items-center gap-1 text-xs font-medium text-amber-400 hover:text-amber-300"
                   >
-                    <span className="flex items-center gap-2.5">
-                      <Ticket className="h-4 w-4 text-sky-400" /> My QR Tickets &amp; Certificates
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
+                    View all <ArrowRight className="h-3.5 w-3.5" />
                   </Link>
-                </>
-              )}
-
-              {user.role === "organizer" && (
-                <>
-                  <Link
-                    to="/book"
-                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <CalendarPlus className="h-4 w-4 text-amber-400" /> Request Venue Booking
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                  </Link>
-                  <Link
-                    to="/my-events"
-                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <CalendarCheck className="h-4 w-4 text-emerald-400" /> Door Scanners &amp;
-                      Rosters
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                  </Link>
-                </>
-              )}
-
-              {["incharge", "osa_dean", "admin"].includes(user.role) && (
-                <>
-                  <Link
-                    to="/approvals"
-                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <ShieldCheck className="h-4 w-4 text-sky-400" /> Pending Approvals Queue
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                  </Link>
-                  {["osa_dean", "admin"].includes(user.role) && (
-                    <Link
-                      to="/analytics"
-                      className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                    >
-                      <span className="flex items-center gap-2.5">
-                        <TrendingUp className="h-4 w-4 text-indigo-400" /> Campus Analytics
-                      </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                    </Link>
-                  )}
-                  <Link
-                    to="/catalog"
-                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
-                  >
-                    <span className="flex items-center gap-2.5">
-                      <Building2 className="h-4 w-4 text-amber-400" /> Venue &amp; Gear Catalog
-                    </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
-                  </Link>
-                </>
-              )}
-            </div>
-          </div>
-
-          {user.role === "student" && myTickets.length > 0 && (
-            <div className="glass p-5">
-              <h3 className="mb-3 text-sm font-semibold text-zinc-100">Your Active Passes</h3>
-              <div className="space-y-2">
-                {myTickets.slice(0, 3).map((t) => (
-                  <div
-                    key={t._id}
-                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs"
-                  >
-                    <div className="min-w-0 pr-2">
-                      <p className="truncate font-semibold text-zinc-100">{t.eventId?.title}</p>
-                      <p className="mt-0.5 truncate text-[11px] text-zinc-500">
-                        {fmtRange(t.eventId?.startTime, t.eventId?.endTime)}
-                      </p>
-                    </div>
-                    <StatusBadge status={t.status} />
+                </div>
+                <div className="glass p-4">
+                  <div className="space-y-2">
+                    {myTickets.slice(0, 3).map((t) => (
+                      <Link
+                        key={t._id}
+                        to="/tickets"
+                        className="flex items-center justify-between gap-2 rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs transition hover:border-zinc-700 hover:bg-carbon-850"
+                      >
+                        <div className="min-w-0 pr-1">
+                          <p className="truncate font-semibold text-zinc-100">
+                            {t.eventId?.title}
+                          </p>
+                          <p className="mt-0.5 truncate font-mono text-[11px] text-zinc-500">
+                            {fmtDateTime(t.eventId?.startTime)}
+                          </p>
+                        </div>
+                        <StatusBadge status={t.status} />
+                      </Link>
+                    ))}
                   </div>
-                ))}
+                </div>
               </div>
-            </div>
-          )}
-        </section>
+            )}
+          </section>
+        )}
       </div>
     </div>
   );

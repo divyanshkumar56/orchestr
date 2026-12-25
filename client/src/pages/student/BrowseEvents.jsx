@@ -18,7 +18,6 @@ import { useToast } from "../../context/ToastContext";
 import api, { errMsg } from "../../api/client";
 import {
   PageHeader,
-  StatusBadge,
   SeatBar,
   EmptyState,
   LoadingGrid,
@@ -229,11 +228,10 @@ export default function BrowseEvents() {
                   }}
                   className="cursor-pointer rounded-lg text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/50"
                 >
-                  <div className="mb-3 flex items-start justify-between gap-2">
+                  <div className="mb-2 flex items-center justify-between gap-2">
                     <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-amber-300">
                       {e.clubName}
                     </span>
-                    <StatusBadge status={e.status} />
                   </div>
 
                   <h3 className="text-lg font-semibold leading-snug text-zinc-100">{e.title}</h3>
@@ -377,11 +375,10 @@ export default function BrowseEvents() {
         {selectedEvent && (
           <div className="space-y-5">
             <div>
-              <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div className="mb-1.5 flex items-center justify-between gap-2">
                 <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-amber-300">
                   {selectedEvent.clubName}
                 </span>
-                <StatusBadge status={selectedEvent.status} />
               </div>
               <h3 className="text-xl font-bold tracking-tight text-zinc-100">
                 {selectedEvent.title}
