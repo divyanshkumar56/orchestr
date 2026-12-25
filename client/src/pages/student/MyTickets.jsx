@@ -167,26 +167,26 @@ export default function MyTickets() {
 
                   {/* Waitlist Banner */}
                   {isWaitlisted && (
-                    <div className="mt-5 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-xs">
-                      <div className="mb-1 flex items-center gap-1.5 font-semibold text-amber-300">
-                        <Hourglass className="h-3.5 w-3.5" />
+                    <div className="mt-5 rounded-xl border border-zinc-800 bg-carbon-950/80 p-3.5 text-xs">
+                      <div className="mb-1 flex items-center gap-1.5 font-semibold text-zinc-100">
+                        <Hourglass className="h-3.5 w-3.5 text-amber-400" />
                         <span>FIFO Waitlist · Position #{t.waitlistPosition ?? 1}</span>
                       </div>
-                      <p className="leading-relaxed text-zinc-300">
-                        If a confirmed student cancels, you will be promoted automatically.
+                      <p className="leading-relaxed text-zinc-400">
+                        You&rsquo;ll be promoted automatically if a confirmed seat opens.
                       </p>
                     </div>
                   )}
 
                   {/* Checked In Banner */}
                   {isCheckedIn && (
-                    <div className="mt-5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3.5 text-xs">
-                      <div className="mb-1 flex items-center gap-1.5 font-semibold text-emerald-300">
-                        <CheckCircle2 className="h-3.5 w-3.5" />
+                    <div className="mt-5 rounded-xl border border-zinc-800 bg-carbon-950/80 p-3.5 text-xs">
+                      <div className="flex items-center gap-1.5 font-semibold text-zinc-100">
+                        <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400" />
                         <span>Attendance Verified</span>
                       </div>
-                      <p className="text-zinc-300">
-                        Checked in at {fmtDateTime(t.checkedInAt)}. Your certificate is ready.
+                      <p className="mt-1 font-mono text-[11px] text-zinc-400">
+                        Checked in {fmtDateTime(t.checkedInAt)}
                       </p>
                     </div>
                   )}

@@ -181,7 +181,7 @@ export default function Dashboard() {
                   label="Open Events"
                   value={stats?.openEvents ?? 0}
                   badge={(stats?.openEvents ?? 0) > 0 ? { label: "Live", tone: "emerald" } : null}
-                  hint="Ready for registration"
+                  hint="Open across campus"
                   tone="emerald"
                   delay={0}
                 />
