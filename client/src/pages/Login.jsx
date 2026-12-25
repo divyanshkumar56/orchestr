@@ -78,7 +78,7 @@ export default function Login() {
     email: "",
     password: "",
     role: "student",
-    department: "CSE",
+    department: "",
   });
 
   if (user) return <Navigate to="/" replace />;
@@ -104,9 +104,30 @@ export default function Login() {
   }
 
   return (
-    <div className="flex min-h-screen flex-col bg-carbon-950">
+    <div className="relative flex min-h-screen flex-col overflow-hidden bg-carbon-950">
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            "radial-gradient(560px circle at 50% 42%, rgba(255,255,255,0.035), transparent 70%)",
+        }}
+      />
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0"
+        style={{
+          backgroundImage:
+            "linear-gradient(to right, rgba(255,255,255,0.05) 1px, transparent 1px), linear-gradient(to bottom, rgba(255,255,255,0.05) 1px, transparent 1px)",
+          backgroundSize: "56px 56px",
+          maskImage: "radial-gradient(ellipse 68% 62% at 50% 42%, black 12%, transparent 78%)",
+          WebkitMaskImage:
+            "radial-gradient(ellipse 68% 62% at 50% 42%, black 12%, transparent 78%)",
+        }}
+      />
+
       {/* Top minimal nav */}
-      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
+      <header className="relative z-10 mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link to="/" className="flex items-center">
           <Wordmark size="lg" />
         </Link>
@@ -119,9 +140,13 @@ export default function Login() {
       </header>
 
       {/* Centered auth card */}
-      <main className="flex flex-1 items-center justify-center px-4 pb-16 pt-4">
+      <main className="relative z-10 flex flex-1 items-center justify-center px-4 pb-16 pt-4">
         <div className="w-full max-w-[430px] animate-fade-up">
-          <div className="rounded-2xl border border-zinc-800 bg-carbon-900 p-7 shadow-card sm:p-8">
+          <div className="relative overflow-hidden rounded-2xl border border-zinc-800 bg-carbon-900 p-7 shadow-card sm:p-8">
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-zinc-500/50 to-transparent"
+            />
             <h1 className="font-display text-2xl font-bold tracking-tight text-zinc-100">
               {mode === "login" ? "Sign in to Orchestr" : "Create your account"}
             </h1>
@@ -252,6 +277,7 @@ export default function Login() {
                       className="input"
                       value={form.department}
                       onChange={set("department")}
+                      placeholder="e.g. CSE, ECE, BBA"
                     />
                   </div>
                 </div>
@@ -269,38 +295,40 @@ export default function Login() {
             </form>
           </div>
 
-          {/* Role-colored Quick Access bar */}
-          <div className="mt-6">
-            <div className="mb-3 flex items-center gap-3">
-              <span className="h-px flex-1 bg-zinc-800" />
-              <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-zinc-500">
-                Quick access
-              </p>
-              <span className="h-px flex-1 bg-zinc-800" />
+          {/* Role-colored Quick Access bar (Sign in only) */}
+          {mode === "login" && (
+            <div className="mt-6">
+              <div className="mb-3 flex items-center gap-3">
+                <span className="h-px flex-1 bg-zinc-800" />
+                <p className="font-mono text-[10.5px] font-medium uppercase tracking-[0.14em] text-zinc-500">
+                  Quick access
+                </p>
+                <span className="h-px flex-1 bg-zinc-800" />
+              </div>
+              <div className="grid grid-cols-5 gap-2">
+                {DEMO_ACCOUNTS.map((acc) => (
+                  <button
+                    key={acc.email}
+                    id={acc.id}
+                    type="button"
+                    disabled={Boolean(busy)}
+                    onClick={() => finish(() => login(acc.email, DEMO_PASSWORD), acc.email)}
+                    className={`flex flex-col items-center gap-2 rounded-xl border border-zinc-800 bg-carbon-900 px-1 py-2.5 text-[11px] font-medium text-zinc-300 shadow-card transition hover:bg-carbon-850 hover:text-zinc-100 disabled:opacity-50 ${acc.hoverBorder}`}
+                    title={acc.email}
+                  >
+                    <span className={`rounded-lg p-1.5 ${acc.tone}`}>
+                      {busy === acc.email ? (
+                        <Spinner className="h-3.5 w-3.5" />
+                      ) : (
+                        <acc.icon className="h-3.5 w-3.5" />
+                      )}
+                    </span>
+                    {acc.role}
+                  </button>
+                ))}
+              </div>
             </div>
-            <div className="grid grid-cols-5 gap-2">
-              {DEMO_ACCOUNTS.map((acc) => (
-                <button
-                  key={acc.email}
-                  id={acc.id}
-                  type="button"
-                  disabled={Boolean(busy)}
-                  onClick={() => finish(() => login(acc.email, DEMO_PASSWORD), acc.email)}
-                  className={`flex flex-col items-center gap-2 rounded-xl border border-zinc-800 bg-carbon-900 px-1 py-2.5 text-[11px] font-medium text-zinc-300 shadow-card transition hover:bg-carbon-850 hover:text-zinc-100 disabled:opacity-50 ${acc.hoverBorder}`}
-                  title={acc.email}
-                >
-                  <span className={`rounded-lg p-1.5 ${acc.tone}`}>
-                    {busy === acc.email ? (
-                      <Spinner className="h-3.5 w-3.5" />
-                    ) : (
-                      <acc.icon className="h-3.5 w-3.5" />
-                    )}
-                  </span>
-                  {acc.role}
-                </button>
-              ))}
-            </div>
-          </div>
+          )}
         </div>
       </main>
     </div>
