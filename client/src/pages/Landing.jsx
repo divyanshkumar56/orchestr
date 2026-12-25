@@ -393,7 +393,7 @@ export default function Landing() {
                     </div>
                     <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
                       <div
-                        className={`h-full rounded-full transition-all duration-500 ${
+                        className={`animate-bar-fill h-full rounded-full transition-all duration-500 ${
                           f.waitlist > 0 ? "bg-amber-400" : "bg-emerald-400"
                         }`}
                         style={{ width: `${pct}%` }}

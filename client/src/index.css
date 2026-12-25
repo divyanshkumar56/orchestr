@@ -133,6 +133,19 @@
     animation: page-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
   }
 
+  .animate-backdrop-in {
+    animation: backdrop-in 0.18s ease-out backwards;
+  }
+
+  .animate-modal-in {
+    animation: modal-in 0.2s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .animate-bar-fill {
+    transform-origin: left center;
+    animation: bar-fill 0.6s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
   .reveal-block {
     opacity: 0;
     transform: translateY(14px);
@@ -171,9 +184,41 @@
   }
 }
 
+@keyframes backdrop-in {
+  0% {
+    opacity: 0;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+
+@keyframes modal-in {
+  0% {
+    opacity: 0;
+    transform: translateY(6px) scale(0.97);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes bar-fill {
+  0% {
+    transform: scaleX(0);
+  }
+  100% {
+    transform: scaleX(1);
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-hero,
   .animate-page-enter,
+  .animate-backdrop-in,
+  .animate-modal-in,
+  .animate-bar-fill,
   .animate-fade-up,
   .animate-slide-in {
     animation: none !important;

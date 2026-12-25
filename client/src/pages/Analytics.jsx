@@ -241,7 +241,7 @@ export default function Analytics() {
                           </div>
                           <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
                             <div
-                              className="h-full rounded-full bg-amber-400 transition-all duration-500"
+                              className="animate-bar-fill h-full rounded-full bg-amber-400 transition-all duration-500"
                               style={{ width: `${pct}%` }}
                             />
                           </div>

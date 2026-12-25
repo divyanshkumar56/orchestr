@@ -144,7 +144,7 @@ export function SeatBar({ confirmed = 0, total = 0, waitlisted = 0 }) {
       </div>
       <div className="h-1.5 overflow-hidden rounded-full bg-zinc-800">
         <div
-          className={`h-full rounded-full transition-all duration-500 ${
+          className={`animate-bar-fill h-full rounded-full transition-all duration-500 ${
             full ? "bg-amber-400" : "bg-emerald-400"
           }`}
           style={{ width: `${pct}%` }}
@@ -548,9 +548,12 @@ export function Modal({ open, onClose, title, children, footer, wide }) {
       role="dialog"
       aria-modal="true"
     >
-      <div className="absolute inset-0 bg-black/75 backdrop-blur-[2px]" onClick={onClose} />
       <div
-        className={`relative w-full animate-fade-up rounded-2xl border border-zinc-800 bg-carbon-900 shadow-popover ${
+        className="animate-backdrop-in absolute inset-0 bg-black/75 backdrop-blur-[2px]"
+        onClick={onClose}
+      />
+      <div
+        className={`relative w-full animate-modal-in rounded-2xl border border-zinc-800 bg-carbon-900 shadow-popover ${
           wide ? "max-w-3xl" : "max-w-lg"
         }`}
       >

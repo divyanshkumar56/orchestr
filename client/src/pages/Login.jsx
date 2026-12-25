@@ -175,7 +175,7 @@ export default function Login() {
               ))}
             </div>
 
-            <form onSubmit={handleSubmit} className="mt-6 space-y-4">
+            <form key={mode} onSubmit={handleSubmit} className="mt-6 space-y-4 animate-page-enter">
               {mode === "signup" && (
                 <div>
                   <label className="label" htmlFor="signup-name">
