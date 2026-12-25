@@ -106,7 +106,7 @@ export default function Login() {
   return (
     <div className="flex min-h-screen flex-col bg-carbon-950">
       {/* Top minimal nav */}
-      <header className="mx-auto flex w-full max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8">
+      <header className="mx-auto flex h-16 w-full max-w-6xl items-center justify-between px-5 sm:px-8">
         <Link to="/" className="flex items-center">
           <Wordmark size="lg" />
         </Link>

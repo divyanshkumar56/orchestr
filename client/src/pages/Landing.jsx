@@ -180,7 +180,7 @@ export default function Landing() {
     <div className="min-h-screen bg-carbon-950 text-zinc-200">
       {/* Top bar */}
       <header className="sticky top-0 z-30 border-b border-zinc-800/80 bg-carbon-950/90 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between px-5 py-3.5 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr]">
+        <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-5 sm:px-8 md:grid md:grid-cols-[1fr_auto_1fr]">
           <Link to="/" className="flex items-center md:justify-self-start">
             <Wordmark size="lg" />
           </Link>
