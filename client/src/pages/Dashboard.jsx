@@ -10,7 +10,6 @@ import {
   BadgeCheck,
   Users,
   Clock,
-  Sparkles,
   ArrowRight,
 } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
@@ -55,7 +54,7 @@ export default function Dashboard() {
             attended: tickets.filter((t) => t.status === "CHECKED_IN").length,
           });
         } else if (user.role === "organizer") {
-          const [myEventsRes, openRes] = await Promise.all([
+          const [myEventsRes] = await Promise.all([
             api.get("/bookings?scope=mine"),
             api.get("/bookings?status=APPROVED_OPEN"),
           ]);
@@ -88,7 +87,6 @@ export default function Dashboard() {
             ).length,
           });
         } else {
-          // osa_dean or admin
           const [bookingsRes, analyticsRes] = await Promise.all([
             api.get("/bookings"),
             api.get("/analytics").catch(() => ({ data: {} })),
@@ -123,9 +121,9 @@ export default function Dashboard() {
   return (
     <div>
       <PageHeader
-        eyebrow="Operations Console"
+        eyebrow="Overview"
         title={`Welcome back, ${firstName(user.name)}`}
-        subtitle={`Signed in as ${ROLE_LABELS[user.role]} (${user.department || "General"}) — manage venue locks, approvals, registrations, and operations.`}
+        subtitle={`${ROLE_LABELS[user.role]} · ${user.department || "Campus"}`}
         actions={
           <div className="flex items-center gap-2">
             {user.role === "organizer" && (
@@ -152,45 +150,51 @@ export default function Dashboard() {
         }
       />
 
-      {/* Role-Specific Stats Grid */}
-      <section className="mb-10">
+      {/* Symmetric Connected 4-Column Stats Bar */}
+      <section className="mb-8">
         {loading ? (
           <LoadingGrid count={4} className="h-28" />
         ) : (
-          <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="sym-grid sm:grid-cols-2 lg:grid-cols-4">
             {user.role === "student" && (
               <>
                 <StatCard
+                  connected
                   icon={CalendarCheck}
                   label="Open Events"
                   value={stats?.openEvents ?? 0}
+                  badge={(stats?.openEvents ?? 0) > 0 ? { label: "Live", tone: "emerald" } : null}
                   hint="Ready for registration"
-                  tone="teal"
+                  tone="emerald"
                   delay={0}
                 />
                 <StatCard
+                  connected
                   icon={Ticket}
                   label="Confirmed Tickets"
                   value={stats?.confirmedTickets ?? 0}
                   hint="Door QR passes ready"
-                  tone="emerald"
-                  delay={50}
+                  tone="sky"
+                  delay={40}
                 />
                 <StatCard
+                  connected
                   icon={Clock}
                   label="Waitlisted Spots"
                   value={stats?.waitlisted ?? 0}
+                  badge={(stats?.waitlisted ?? 0) > 0 ? { label: "In queue", tone: "amber" } : null}
                   hint="Automatic FIFO promotion"
                   tone="amber"
-                  delay={100}
+                  delay={80}
                 />
                 <StatCard
+                  connected
                   icon={BadgeCheck}
                   label="Certificates"
                   value={stats?.attended ?? 0}
                   hint="Attended & verified"
                   tone="violet"
-                  delay={150}
+                  delay={120}
                 />
               </>
             )}
@@ -198,36 +202,46 @@ export default function Dashboard() {
             {user.role === "organizer" && (
               <>
                 <StatCard
+                  connected
                   icon={CalendarPlus}
-                  label="My Event Bookings"
+                  label="My Bookings"
                   value={stats?.myEvents ?? 0}
                   hint="All submitted requests"
-                  tone="teal"
+                  tone="amber"
                   delay={0}
                 />
                 <StatCard
+                  connected
                   icon={Clock}
-                  label="Under Approval"
+                  label="Under Review"
                   value={stats?.pendingApproval ?? 0}
-                  hint="Provisional holds locked"
-                  tone="amber"
-                  delay={50}
+                  badge={
+                    (stats?.pendingApproval ?? 0) > 0
+                      ? { label: "Pending", tone: "amber" }
+                      : { label: "All clear", tone: "emerald" }
+                  }
+                  hint="Provisional holds active"
+                  tone="sky"
+                  delay={40}
                 />
                 <StatCard
+                  connected
                   icon={BadgeCheck}
                   label="Approved & Open"
                   value={stats?.activeLocked ?? 0}
-                  hint="Registrations running"
+                  badge={(stats?.activeLocked ?? 0) > 0 ? { label: "Live", tone: "emerald" } : null}
+                  hint="Registrations live"
                   tone="emerald"
-                  delay={100}
+                  delay={80}
                 />
                 <StatCard
+                  connected
                   icon={Users}
                   label="Confirmed Attendees"
                   value={stats?.totalAttendees ?? 0}
-                  hint="Across all open events"
+                  hint="Across open events"
                   tone="violet"
-                  delay={150}
+                  delay={120}
                 />
               </>
             )}
@@ -235,36 +249,48 @@ export default function Dashboard() {
             {user.role === "incharge" && (
               <>
                 <StatCard
+                  connected
                   icon={ShieldCheck}
                   label="Stage 1 Queue"
                   value={stats?.pendingIncharge ?? 0}
-                  hint="Pending your venue approval"
+                  badge={
+                    (stats?.pendingIncharge ?? 0) > 0
+                      ? { label: "Needs review", tone: "amber" }
+                      : { label: "All clear", tone: "emerald" }
+                  }
+                  hint="Awaiting your review"
                   tone="amber"
                   delay={0}
                 />
                 <StatCard
+                  connected
                   icon={Building2}
-                  label="Venues Managed"
+                  label="Venues Assigned"
                   value={stats?.venuesManaged ?? 0}
-                  hint="Assigned in catalog"
-                  tone="teal"
-                  delay={50}
-                />
-                <StatCard
-                  icon={BadgeCheck}
-                  label="Forwarded / Approved"
-                  value={stats?.approvedEvents ?? 0}
-                  hint="Forwarded to Dean or locked"
-                  tone="emerald"
-                  delay={100}
-                />
-                <StatCard
-                  icon={Clock}
-                  label="Conflict Engine"
-                  value="15m Buffer"
-                  hint="Cleanup auto-reserved"
+                  hint="Under your custody"
                   tone="sky"
-                  delay={150}
+                  delay={40}
+                />
+                <StatCard
+                  connected
+                  icon={BadgeCheck}
+                  label="Forwarded / Open"
+                  value={stats?.approvedEvents ?? 0}
+                  badge={
+                    (stats?.approvedEvents ?? 0) > 0 ? { label: "Active", tone: "emerald" } : null
+                  }
+                  hint="Sent to Dean or open"
+                  tone="emerald"
+                  delay={80}
+                />
+                <StatCard
+                  connected
+                  icon={Clock}
+                  label="Turnaround Lock"
+                  value="15 min"
+                  hint="Auto-reserved per slot"
+                  tone="violet"
+                  delay={120}
                 />
               </>
             )}
@@ -272,36 +298,46 @@ export default function Dashboard() {
             {["osa_dean", "admin"].includes(user.role) && (
               <>
                 <StatCard
+                  connected
                   icon={BadgeCheck}
-                  label="Stage 2 Final Queue"
+                  label="Final Sign-Off Queue"
                   value={stats?.pendingDean ?? 0}
-                  hint="Pending Dean approval"
+                  badge={
+                    (stats?.pendingDean ?? 0) > 0
+                      ? { label: "Action needed", tone: "indigo" }
+                      : { label: "All clear", tone: "emerald" }
+                  }
+                  hint="Awaiting Dean sanction"
                   tone="violet"
                   delay={0}
                 />
                 <StatCard
+                  connected
                   icon={Building2}
                   label="Active Venue Holds"
                   value={stats?.activeHolds ?? 0}
-                  hint="Provisional + approved locks"
-                  tone="teal"
-                  delay={50}
+                  badge={(stats?.activeHolds ?? 0) > 0 ? { label: "Live", tone: "amber" } : null}
+                  hint="Provisional + approved"
+                  tone="amber"
+                  delay={40}
                 />
                 <StatCard
+                  connected
                   icon={TrendingUp}
                   label="Total Events"
                   value={stats?.totalBookings ?? 0}
                   hint="All recorded requests"
                   tone="emerald"
-                  delay={100}
+                  delay={80}
                 />
                 <StatCard
+                  connected
                   icon={Users}
                   label="Utilized Venues"
                   value={stats?.venueUtilizationCount ?? 0}
                   hint="Active campus facilities"
-                  tone="amber"
-                  delay={150}
+                  tone="sky"
+                  delay={120}
                 />
               </>
             )}
@@ -310,16 +346,15 @@ export default function Dashboard() {
       </section>
 
       {/* Main Content Area */}
-      <div className="grid gap-8 lg:grid-cols-3">
-        {/* Left Column: Recent Events / Bookings */}
+      <div className="grid gap-7 lg:grid-cols-3">
         <section className="lg:col-span-2">
-          <div className="flex items-center justify-between mb-4">
-            <h2 className="text-lg font-bold">
+          <div className="mb-4 flex items-center justify-between">
+            <h2 className="text-base font-semibold text-zinc-100">
               {user.role === "student"
-                ? "Featured Open Events"
+                ? "Open Campus Events"
                 : user.role === "organizer"
-                ? "Your Recent Event Bookings"
-                : "Active Campus Bookings"}
+                ? "Your Recent Bookings"
+                : "Recent Campus Bookings"}
             </h2>
             <Link
               to={
@@ -329,7 +364,7 @@ export default function Dashboard() {
                   ? "/my-events"
                   : "/approvals"
               }
-              className="text-xs font-semibold text-teal-300 hover:text-teal-200 flex items-center gap-1"
+              className="flex items-center gap-1 text-xs font-medium text-amber-400 hover:text-amber-300"
             >
               View all <ArrowRight className="h-3.5 w-3.5" />
             </Link>
@@ -343,7 +378,7 @@ export default function Dashboard() {
               title="No events to show right now"
               message={
                 user.role === "organizer"
-                  ? "You haven't submitted any event bookings yet. Create your first request!"
+                  ? "You haven't submitted any venue requests yet."
                   : "Check back soon for newly approved campus events."
               }
               action={
@@ -355,28 +390,32 @@ export default function Dashboard() {
               }
             />
           ) : (
-            <div className="grid gap-4">
+            <div className="space-y-4">
               {recentBookings.map((b) => (
                 <div key={b._id} className="glass glass-hover p-5">
-                  <div className="flex flex-wrap items-start justify-between gap-2 mb-3">
+                  <div className="mb-3 flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <div className="flex items-center gap-2">
-                        <h3 className="font-bold text-white text-base">{b.title}</h3>
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h3 className="text-base font-semibold text-zinc-100">{b.title}</h3>
                         <StatusBadge status={b.status} />
                       </div>
-                      <p className="text-xs text-slate-400 mt-0.5">
-                        <span className="text-teal-300 font-medium">{b.clubName}</span> ·{" "}
+                      <p className="mt-1 text-xs text-zinc-400">
+                        <span className="font-medium text-amber-300">{b.clubName}</span> ·{" "}
                         {b.venueId?.name || "Campus Venue"} ({b.venueId?.building || "Main"})
                       </p>
                     </div>
-                    <span className="text-xs text-slate-400">{fmtDateTime(b.startTime)}</span>
+                    <span className="font-mono text-xs text-zinc-500">
+                      {fmtDateTime(b.startTime)}
+                    </span>
                   </div>
 
-                  <div className="mb-4">
-                    <StatusPipeline booking={b} />
-                  </div>
+                  {user.role !== "student" && (
+                    <div className="my-4">
+                      <StatusPipeline booking={b} />
+                    </div>
+                  )}
 
-                  <div className="border-t border-white/[0.06] pt-3 flex flex-wrap items-center justify-between gap-3">
+                  <div className="flex flex-wrap items-center justify-between gap-3 border-t border-zinc-800/80 pt-3.5">
                     <div className="w-full sm:w-1/2">
                       <SeatBar
                         confirmed={b.confirmedCount || 0}
@@ -391,7 +430,7 @@ export default function Dashboard() {
                         </Link>
                       )}
                       {user.role === "organizer" && b.status === "APPROVED_OPEN" && (
-                        <Link to={`/my-events/${b._id}/scanner`} className="btn btn-violet btn-sm">
+                        <Link to={`/my-events/${b._id}/scanner`} className="btn btn-primary btn-sm">
                           Door Scanner
                         </Link>
                       )}
@@ -408,31 +447,30 @@ export default function Dashboard() {
           )}
         </section>
 
-        {/* Right Column: Context Sidebar */}
+        {/* Right Column */}
         <section className="space-y-6">
-          {/* Quick Access Card */}
           <div className="glass p-5">
-            <h3 className="font-bold text-white text-sm mb-3">Quick Actions</h3>
+            <h3 className="mb-3 text-sm font-semibold text-zinc-100">Shortcuts</h3>
             <div className="space-y-2">
               {user.role === "student" && (
                 <>
                   <Link
                     to="/events"
-                    className="flex items-center justify-between p-3 rounded-xl bg-ink-900/60 border border-white/[0.06] text-xs font-semibold text-slate-200 hover:border-teal-300/40 hover:bg-white/[0.04] transition"
+                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
                   >
                     <span className="flex items-center gap-2.5">
-                      <CalendarCheck className="h-4 w-4 text-teal-300" /> Browse Available Events
+                      <CalendarCheck className="h-4 w-4 text-emerald-400" /> Browse Open Events
                     </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
+                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
                   </Link>
                   <Link
                     to="/tickets"
-                    className="flex items-center justify-between p-3 rounded-xl bg-ink-900/60 border border-white/[0.06] text-xs font-semibold text-slate-200 hover:border-teal-300/40 hover:bg-white/[0.04] transition"
+                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Ticket className="h-4 w-4 text-cyan-300" /> My QR Tickets & Certs
+                      <Ticket className="h-4 w-4 text-sky-400" /> My QR Tickets &amp; Certificates
                     </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
+                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
                   </Link>
                 </>
               )}
@@ -441,21 +479,22 @@ export default function Dashboard() {
                 <>
                   <Link
                     to="/book"
-                    className="flex items-center justify-between p-3 rounded-xl bg-ink-900/60 border border-white/[0.06] text-xs font-semibold text-slate-200 hover:border-teal-300/40 hover:bg-white/[0.04] transition"
+                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
                   >
                     <span className="flex items-center gap-2.5">
-                      <CalendarPlus className="h-4 w-4 text-teal-300" /> Request Venue Booking
+                      <CalendarPlus className="h-4 w-4 text-amber-400" /> Request Venue Booking
                     </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
+                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
                   </Link>
                   <Link
                     to="/my-events"
-                    className="flex items-center justify-between p-3 rounded-xl bg-ink-900/60 border border-white/[0.06] text-xs font-semibold text-slate-200 hover:border-teal-300/40 hover:bg-white/[0.04] transition"
+                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
                   >
                     <span className="flex items-center gap-2.5">
-                      <CalendarCheck className="h-4 w-4 text-sky-300" /> Door Scanners & Rosters
+                      <CalendarCheck className="h-4 w-4 text-emerald-400" /> Door Scanners &amp;
+                      Rosters
                     </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
+                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
                   </Link>
                 </>
               )}
@@ -464,51 +503,50 @@ export default function Dashboard() {
                 <>
                   <Link
                     to="/approvals"
-                    className="flex items-center justify-between p-3 rounded-xl bg-ink-900/60 border border-white/[0.06] text-xs font-semibold text-slate-200 hover:border-teal-300/40 hover:bg-white/[0.04] transition"
+                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
                   >
                     <span className="flex items-center gap-2.5">
-                      <ShieldCheck className="h-4 w-4 text-amber-300" /> Pending Approvals Queue
+                      <ShieldCheck className="h-4 w-4 text-sky-400" /> Pending Approvals Queue
                     </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
+                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
                   </Link>
                   {["osa_dean", "admin"].includes(user.role) && (
                     <Link
                       to="/analytics"
-                      className="flex items-center justify-between p-3 rounded-xl bg-ink-900/60 border border-white/[0.06] text-xs font-semibold text-slate-200 hover:border-teal-300/40 hover:bg-white/[0.04] transition"
+                      className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
                     >
                       <span className="flex items-center gap-2.5">
-                        <TrendingUp className="h-4 w-4 text-violet-300" /> Operational Analytics
+                        <TrendingUp className="h-4 w-4 text-indigo-400" /> Campus Analytics
                       </span>
-                      <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
+                      <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
                     </Link>
                   )}
                   <Link
                     to="/catalog"
-                    className="flex items-center justify-between p-3 rounded-xl bg-ink-900/60 border border-white/[0.06] text-xs font-semibold text-slate-200 hover:border-teal-300/40 hover:bg-white/[0.04] transition"
+                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs font-medium text-zinc-200 transition hover:border-zinc-700 hover:bg-carbon-850"
                   >
                     <span className="flex items-center gap-2.5">
-                      <Building2 className="h-4 w-4 text-teal-300" /> Venue & Gear Catalog
+                      <Building2 className="h-4 w-4 text-amber-400" /> Venue &amp; Gear Catalog
                     </span>
-                    <ArrowRight className="h-3.5 w-3.5 text-slate-500" />
+                    <ArrowRight className="h-3.5 w-3.5 text-zinc-500" />
                   </Link>
                 </>
               )}
             </div>
           </div>
 
-          {/* Student Ticket Snapshot (if student) */}
           {user.role === "student" && myTickets.length > 0 && (
             <div className="glass p-5">
-              <h3 className="font-bold text-white text-sm mb-3">Your Active Tickets</h3>
-              <div className="space-y-2.5">
+              <h3 className="mb-3 text-sm font-semibold text-zinc-100">Your Active Passes</h3>
+              <div className="space-y-2">
                 {myTickets.slice(0, 3).map((t) => (
                   <div
                     key={t._id}
-                    className="p-3 rounded-xl bg-ink-900/60 border border-white/[0.06] flex items-center justify-between text-xs"
+                    className="flex items-center justify-between rounded-lg border border-zinc-800 bg-carbon-950/70 px-3.5 py-2.5 text-xs"
                   >
                     <div className="min-w-0 pr-2">
-                      <p className="font-semibold text-white truncate">{t.eventId?.title}</p>
-                      <p className="text-[11px] text-slate-400 mt-0.5">
+                      <p className="truncate font-semibold text-zinc-100">{t.eventId?.title}</p>
+                      <p className="mt-0.5 truncate text-[11px] text-zinc-500">
                         {fmtRange(t.eventId?.startTime, t.eventId?.endTime)}
                       </p>
                     </div>

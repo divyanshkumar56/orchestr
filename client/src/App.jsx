@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from "./context/AuthContext";
 import { ToastProvider } from "./context/ToastContext";
 import Layout from "./components/Layout";
 import Logo from "./components/Logo";
+import Landing from "./pages/Landing";
 import Login from "./pages/Login";
 import Dashboard from "./pages/Dashboard";
 import Catalog from "./pages/Catalog";
@@ -17,11 +18,13 @@ import VerifyCertificate from "./pages/VerifyCertificate";
 
 function Splash() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-4">
+    <div className="flex min-h-screen flex-col items-center justify-center gap-3 bg-carbon-950">
       <div className="animate-pulse">
-        <Logo size={56} />
+        <Logo size={42} />
       </div>
-      <p className="text-xs uppercase tracking-[0.16em] text-slate-500">Every Event. Perfectly Coordinated.</p>
+      <p className="font-mono text-[11px] uppercase tracking-[0.14em] text-zinc-500">
+        Loading workspace...
+      </p>
     </div>
   );
 }
@@ -31,6 +34,13 @@ function RequireAuth({ children }) {
   if (booting) return <Splash />;
   if (!user) return <Navigate to="/login" replace />;
   return children;
+}
+
+function HomeRoute() {
+  const { user, booting } = useAuth();
+  if (booting) return <Splash />;
+  if (!user) return <Landing />;
+  return <Layout />;
 }
 
 function RequireRole({ roles, children }) {
@@ -47,6 +57,9 @@ export default function App() {
           <Routes>
             <Route path="/login" element={<Login />} />
             <Route path="/verify/:registrationId" element={<VerifyCertificate />} />
+            <Route path="/" element={<HomeRoute />}>
+              <Route index element={<Dashboard />} />
+            </Route>
             <Route
               element={
                 <RequireAuth>
@@ -54,7 +67,6 @@ export default function App() {
                 </RequireAuth>
               }
             >
-              <Route index element={<Dashboard />} />
               <Route
                 path="catalog"
                 element={

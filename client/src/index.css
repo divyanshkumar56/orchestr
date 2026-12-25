@@ -5,100 +5,113 @@
 @layer base {
   html {
     color-scheme: dark;
+    scroll-behavior: smooth;
   }
 
   body {
-    @apply bg-ink-950 font-sans text-slate-300 antialiased;
+    @apply bg-carbon-950 font-sans text-zinc-300 antialiased;
     min-height: 100vh;
-    background-image:
-      radial-gradient(1200px 600px at 85% -10%, rgba(34, 211, 238, 0.08), transparent 60%),
-      radial-gradient(900px 500px at -10% 110%, rgba(167, 139, 250, 0.08), transparent 60%);
-    background-attachment: fixed;
+    background-image: radial-gradient(
+      1100px 460px at 50% -110px,
+      rgba(245, 158, 11, 0.11),
+      transparent 70%
+    );
   }
 
   h1,
   h2,
-  h3 {
-    @apply font-display text-white;
+  h3,
+  h4 {
+    @apply font-display text-zinc-100;
   }
 
   ::selection {
-    background: rgba(45, 212, 191, 0.35);
-    color: #fff;
+    background: rgba(245, 158, 11, 0.28);
+    color: #ffffff;
   }
 
   ::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
+    width: 9px;
+    height: 9px;
   }
   ::-webkit-scrollbar-thumb {
-    background: rgba(148, 163, 184, 0.18);
+    background: rgba(161, 161, 170, 0.18);
     border-radius: 999px;
-    border: 3px solid transparent;
+    border: 2px solid transparent;
     background-clip: content-box;
   }
   ::-webkit-scrollbar-thumb:hover {
-    background-color: rgba(148, 163, 184, 0.32);
+    background-color: rgba(161, 161, 170, 0.32);
   }
 
   input[type="datetime-local"]::-webkit-calendar-picker-indicator {
-    filter: invert(0.75);
+    filter: invert(0.8);
+    opacity: 0.7;
     cursor: pointer;
   }
 }
 
 @layer components {
+  /* Matte carbon card — crisp 1px border, subtle top highlight, zero foggy blur */
   .glass {
-    @apply rounded-2xl border border-white/[0.07] bg-white/[0.03] backdrop-blur-xl;
-    box-shadow:
-      0 1px 0 0 rgba(255, 255, 255, 0.04) inset,
-      0 20px 40px -24px rgba(0, 0, 0, 0.6);
+    @apply rounded-xl border border-zinc-800/90 bg-carbon-900 shadow-card;
   }
 
   .glass-hover {
-    @apply transition-all duration-300 hover:-translate-y-0.5 hover:border-white/[0.14] hover:bg-white/[0.05];
+    @apply transition-all duration-200 hover:border-zinc-700 hover:bg-carbon-850 hover:shadow-card-hover;
   }
 
-  .text-gradient {
-    @apply bg-gradient-to-r from-teal-200 via-cyan-300 to-violet-300 bg-clip-text text-transparent;
+  .surface-inset {
+    @apply rounded-xl border border-zinc-800/80 bg-carbon-950/80;
+  }
+
+  /* Connected symmetric grid frame for balanced cells */
+  .sym-grid {
+    @apply grid gap-px overflow-hidden rounded-xl border border-zinc-800/90 bg-zinc-800/80 shadow-card;
   }
 
   .btn {
-    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-xl px-4 py-2.5 text-sm font-semibold transition-all duration-200 active:scale-[0.97] disabled:pointer-events-none disabled:opacity-50;
+    @apply inline-flex select-none items-center justify-center gap-2 whitespace-nowrap rounded-lg px-4 py-2 text-sm font-medium transition-all duration-150 active:scale-[0.98] disabled:pointer-events-none disabled:opacity-50;
   }
   .btn-sm {
-    @apply px-3 py-1.5 text-xs;
+    @apply rounded-lg px-3 py-1.5 text-xs font-medium;
   }
+  /* Tactile crisp white keycap button — zero neon glow */
   .btn-primary {
-    @apply bg-gradient-to-r from-teal-300 to-cyan-400 text-ink-950 shadow-[0_8px_24px_-12px_rgba(45,212,191,0.8)] hover:shadow-[0_10px_30px_-8px_rgba(45,212,191,0.75)] hover:brightness-110;
+    @apply bg-zinc-100 font-semibold text-zinc-950 shadow-keycap hover:bg-white;
   }
-  .btn-violet {
-    @apply bg-gradient-to-r from-violet-400 to-fuchsia-400 text-ink-950 shadow-[0_8px_24px_-12px_rgba(167,139,250,0.8)] hover:brightness-110;
+  .btn-amber {
+    @apply bg-amber-400 font-semibold text-zinc-950 shadow-[0_1px_0_0_rgba(255,255,255,0.45)_inset,0_8px_24px_-10px_rgba(245,158,11,0.6)] hover:bg-amber-300;
   }
   .btn-ghost {
-    @apply border border-white/10 bg-white/[0.03] text-slate-200 hover:border-white/20 hover:bg-white/[0.07];
+    @apply border border-zinc-800 bg-carbon-850 text-zinc-200 hover:border-zinc-700 hover:bg-carbon-800 hover:text-white;
   }
   .btn-danger {
-    @apply border border-rose-400/25 bg-rose-500/10 text-rose-300 hover:border-rose-400/50 hover:bg-rose-500/20;
+    @apply border border-rose-500/25 bg-rose-500/10 text-rose-300 hover:border-rose-500/40 hover:bg-rose-500/15;
   }
   .btn-success {
-    @apply bg-gradient-to-r from-emerald-300 to-teal-300 text-ink-950 shadow-[0_8px_24px_-12px_rgba(52,211,153,0.8)] hover:brightness-110;
+    @apply bg-emerald-500 font-semibold text-zinc-950 shadow-sm hover:bg-emerald-400;
   }
 
   .label {
-    @apply mb-1.5 block text-xs font-semibold uppercase tracking-wider text-slate-400;
+    @apply mb-1.5 block text-xs font-medium text-zinc-400;
   }
   .input {
-    @apply w-full rounded-xl border border-white/10 bg-ink-900/70 px-3.5 py-2.5 text-sm text-slate-100 placeholder-slate-500 outline-none transition-all duration-200 focus:border-teal-300/60 focus:bg-ink-900 focus:ring-4 focus:ring-teal-300/10;
+    @apply w-full rounded-lg border border-zinc-800 bg-carbon-950 px-3.5 py-2 text-sm text-zinc-100 placeholder-zinc-500 outline-none transition-all duration-150 focus:border-zinc-500 focus:ring-2 focus:ring-white/[0.06];
   }
 
   .chip {
-    @apply inline-flex items-center gap-1.5 rounded-lg border border-white/[0.08] bg-white/[0.04] px-2.5 py-1 text-xs text-slate-300;
+    @apply inline-flex items-center gap-1.5 rounded-md border border-zinc-800 bg-carbon-850 px-2.5 py-1 text-xs text-zinc-300;
   }
 
   .skeleton {
-    @apply animate-shimmer rounded-xl;
-    background: linear-gradient(90deg, rgba(255, 255, 255, 0.03) 25%, rgba(255, 255, 255, 0.08) 50%, rgba(255, 255, 255, 0.03) 75%);
+    @apply animate-shimmer rounded-xl border border-zinc-800/60;
+    background: linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.02) 25%,
+      rgba(255, 255, 255, 0.06) 50%,
+      rgba(255, 255, 255, 0.02) 75%
+    );
     background-size: 200% 100%;
   }
 
@@ -108,5 +121,65 @@
   }
   #qr-reader img[alt="Info icon"] {
     display: none;
+  }
+
+  /* Subtle, physical motion utilities — backwards fill ensures fixed modals never get trapped */
+  .animate-hero {
+    animation: hero-enter 0.55s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .animate-page-enter {
+    animation: page-enter 0.22s cubic-bezier(0.22, 1, 0.36, 1) backwards;
+  }
+
+  .reveal-block {
+    opacity: 0;
+    transform: translateY(14px);
+    transition:
+      opacity 0.5s cubic-bezier(0.22, 1, 0.36, 1),
+      transform 0.5s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  .reveal-visible {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@keyframes hero-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(12px);
+    filter: blur(4px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+    filter: none;
+  }
+}
+
+@keyframes page-enter {
+  0% {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+  100% {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-hero,
+  .animate-page-enter,
+  .animate-fade-up,
+  .animate-slide-in {
+    animation: none !important;
+  }
+  .reveal-block {
+    opacity: 1 !important;
+    transform: none !important;
+    transition: none !important;
   }
 }

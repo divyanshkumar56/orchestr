@@ -2,14 +2,11 @@ import { useEffect, useState } from "react";
 import { QRCodeSVG } from "qrcode.react";
 import {
   Ticket,
-  QrCode,
   Download,
-  XCircle,
   Building2,
   Clock,
   CheckCircle2,
   Hourglass,
-  FileCheck,
   Maximize2,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
@@ -55,7 +52,7 @@ export default function MyTickets() {
   async function handleCancel(regId) {
     setCancellingId(regId);
     try {
-      const res = await api.patch(`/registrations/${regId}/cancel`);
+      await api.patch(`/registrations/${regId}/cancel`);
       toast.info("Registration cancelled. Any waitlisted student has been auto-promoted.");
       await loadTickets();
     } catch (err) {
@@ -71,7 +68,6 @@ export default function MyTickets() {
       const res = await api.get(`/registrations/${ticket._id}/certificate`, {
         responseType: "blob",
       });
-      // Trigger PDF file download in browser
       const blob = new Blob([res.data], { type: "application/pdf" });
       const url = window.URL.createObjectURL(blob);
       const link = document.createElement("a");
@@ -95,9 +91,9 @@ export default function MyTickets() {
   return (
     <div>
       <PageHeader
-        eyebrow="My Passes & Credentials"
-        title="My Tickets & Attendance Passes"
-        subtitle="View your event passes, check queue status, and download attendance certificates."
+        eyebrow="Passes"
+        title="My Tickets & Certificates"
+        subtitle="View your QR door passes, check waitlist positions, and download attendance certificates."
       />
 
       {loading ? (
@@ -105,11 +101,11 @@ export default function MyTickets() {
       ) : tickets.length === 0 ? (
         <EmptyState
           icon={Ticket}
-          title="No registered events found"
-          message="You haven't registered for any events yet. Browse open events to claim a confirmed seat or join a waitlist."
+          title="No registered events yet"
+          message="Browse open campus events to claim a confirmed seat or join a waitlist."
         />
       ) : (
-        <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+        <div className="grid gap-5 md:grid-cols-2 lg:grid-cols-3">
           {tickets.map((t) => {
             const isConfirmed = t.status === "CONFIRMED";
             const isWaitlisted = t.status === "WAITLISTED";
@@ -120,39 +116,41 @@ export default function MyTickets() {
             return (
               <div
                 key={t._id}
-                className="glass glass-hover p-6 flex flex-col justify-between"
+                className="glass glass-hover flex h-full flex-col justify-between p-5"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
-                    <span className="text-xs font-bold text-teal-300 uppercase tracking-wider">
+                  <div className="mb-3 flex items-start justify-between gap-2">
+                    <span className="font-mono text-[11px] font-medium uppercase tracking-wider text-amber-300">
                       {event.clubName || "Campus Club"}
                     </span>
                     <StatusBadge status={t.status} />
                   </div>
 
-                  <h3 className="font-bold text-white text-lg leading-snug">{event.title}</h3>
+                  <h3 className="text-lg font-semibold leading-snug text-zinc-100">
+                    {event.title}
+                  </h3>
 
-                  <div className="mt-4 space-y-2 text-xs text-slate-300">
+                  <div className="mt-4 space-y-2 text-xs text-zinc-300">
                     <div className="flex items-center gap-2">
-                      <Building2 className="h-3.5 w-3.5 text-slate-500" />
+                      <Building2 className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
                       <span>{event.venueId?.name || "Campus Facility"}</span>
                     </div>
                     <div className="flex items-center gap-2">
-                      <Clock className="h-3.5 w-3.5 text-slate-500" />
+                      <Clock className="h-3.5 w-3.5 shrink-0 text-zinc-500" />
                       <span>{fmtRange(event.startTime, event.endTime)}</span>
                     </div>
                   </div>
 
                   {/* QR Pass Preview for Confirmed */}
                   {isConfirmed && t.qrToken && (
-                    <div className="mt-5 p-4 rounded-xl bg-ink-950/80 border border-white/[0.08] flex items-center justify-between">
+                    <div className="mt-5 flex items-center justify-between rounded-xl border border-zinc-800 bg-carbon-950/80 p-3.5">
                       <div className="flex items-center gap-3">
-                        <div className="p-2 bg-white rounded-lg">
-                          <QRCodeSVG value={t.qrToken} size={56} />
+                        <div className="rounded-lg bg-white p-1.5">
+                          <QRCodeSVG value={t.qrToken} size={52} />
                         </div>
                         <div>
-                          <p className="text-xs font-bold text-white">Door Entry Pass</p>
-                          <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+                          <p className="text-xs font-semibold text-zinc-100">Door Entry Pass</p>
+                          <p className="mt-0.5 font-mono text-[10.5px] text-zinc-500">
                             {t.qrToken.slice(0, 10)}...
                           </p>
                         </div>
@@ -162,46 +160,44 @@ export default function MyTickets() {
                         className="btn btn-ghost btn-sm"
                         title="Enlarge Pass"
                       >
-                        <Maximize2 className="h-4 w-4" />
+                        <Maximize2 className="h-3.5 w-3.5" />
                       </button>
                     </div>
                   )}
 
-                  {/* Waitlist Queue Position Banner */}
+                  {/* Waitlist Banner */}
                   {isWaitlisted && (
-                    <div className="mt-5 p-4 rounded-xl bg-amber-400/10 border border-amber-400/20 text-xs">
-                      <div className="flex items-center gap-2 text-amber-300 font-bold mb-1">
-                        <Hourglass className="h-4 w-4" />
-                        <span>FIFO Waitlist Queue</span>
+                    <div className="mt-5 rounded-xl border border-amber-500/25 bg-amber-500/10 p-3.5 text-xs">
+                      <div className="mb-1 flex items-center gap-1.5 font-semibold text-amber-300">
+                        <Hourglass className="h-3.5 w-3.5" />
+                        <span>FIFO Waitlist · Position #{t.waitlistPosition ?? 1}</span>
                       </div>
-                      <p className="text-slate-300 leading-relaxed">
-                        You are at position{" "}
-                        <span className="font-bold text-white">#{t.waitlistPosition ?? 1}</span> in line.
-                        If any confirmed attendee cancels, you will be promoted automatically.
+                      <p className="leading-relaxed text-zinc-300">
+                        If a confirmed student cancels, you will be promoted automatically.
                       </p>
                     </div>
                   )}
 
                   {/* Checked In Banner */}
                   {isCheckedIn && (
-                    <div className="mt-5 p-4 rounded-xl bg-emerald-400/10 border border-emerald-400/20 text-xs">
-                      <div className="flex items-center gap-2 text-emerald-300 font-bold mb-1">
-                        <CheckCircle2 className="h-4 w-4" />
-                        <span>Door Check-In Verified</span>
+                    <div className="mt-5 rounded-xl border border-emerald-500/25 bg-emerald-500/10 p-3.5 text-xs">
+                      <div className="mb-1 flex items-center gap-1.5 font-semibold text-emerald-300">
+                        <CheckCircle2 className="h-3.5 w-3.5" />
+                        <span>Attendance Verified</span>
                       </div>
-                      <p className="text-slate-300">
-                        Attendance confirmed at {fmtDateTime(t.checkedInAt)}. Your official certificate is ready.
+                      <p className="text-zinc-300">
+                        Checked in at {fmtDateTime(t.checkedInAt)}. Your certificate is ready.
                       </p>
                     </div>
                   )}
                 </div>
 
-                <div className="mt-6 pt-4 border-t border-white/[0.06] flex items-center justify-between gap-2">
+                <div className="mt-6 flex items-center justify-between gap-2 border-t border-zinc-800/80 pt-4">
                   {isCheckedIn && (
                     <button
                       onClick={() => handleDownloadCert(t)}
                       disabled={downloadingId === t._id}
-                      className="btn btn-success btn-sm w-full"
+                      className="btn btn-primary btn-sm w-full"
                     >
                       {downloadingId === t._id ? <Spinner /> : <Download className="h-3.5 w-3.5" />}
                       Download Certificate
@@ -220,7 +216,7 @@ export default function MyTickets() {
                   )}
 
                   {isCancelled && (
-                    <span className="text-xs text-slate-500 italic">Registration cancelled</span>
+                    <span className="text-xs italic text-zinc-500">Registration cancelled</span>
                   )}
                 </div>
               </div>
@@ -241,27 +237,29 @@ export default function MyTickets() {
         }
       >
         {selectedTicket && (
-          <div className="flex flex-col items-center justify-center p-6 text-center">
-            <div className="p-4 bg-white rounded-2xl shadow-2xl mb-4">
-              <QRCodeSVG value={selectedTicket.qrToken || ""} size={220} />
+          <div className="flex flex-col items-center justify-center p-4 text-center">
+            <div className="mb-4 rounded-2xl bg-white p-4 shadow-card">
+              <QRCodeSVG value={selectedTicket.qrToken || ""} size={210} />
             </div>
-            <h3 className="font-bold text-white text-xl">
+            <h3 className="text-lg font-bold text-zinc-100">
               {selectedTicket.eventId?.title || "Event Pass"}
             </h3>
-            <p className="text-xs text-slate-400 mt-1">
-              Attendee: <span className="text-white font-medium">{user.name}</span> ({user.department})
+            <p className="mt-1 text-xs text-zinc-400">
+              Attendee: <span className="font-medium text-zinc-100">{user.name}</span> (
+              {user.department})
             </p>
-            <div className="mt-4 p-3 rounded-xl bg-ink-900 border border-white/[0.08] w-full text-xs text-slate-300 space-y-1">
+            <div className="mt-4 w-full space-y-1 rounded-xl border border-zinc-800 bg-carbon-950 p-3 text-xs text-zinc-300">
               <p>
-                <span className="text-slate-500">Venue:</span> {selectedTicket.eventId?.venueId?.name || "Campus Venue"}
+                <span className="text-zinc-500">Venue:</span>{" "}
+                {selectedTicket.eventId?.venueId?.name || "Campus Venue"}
               </p>
               <p>
-                <span className="text-slate-500">Token ID:</span>{" "}
-                <span className="font-mono text-teal-300">{selectedTicket.qrToken}</span>
+                <span className="text-zinc-500">Token ID:</span>{" "}
+                <span className="font-mono text-amber-300">{selectedTicket.qrToken}</span>
               </p>
             </div>
-            <p className="text-[11px] text-amber-300/80 mt-4">
-              ⚠️ Show this QR code at the door for authorized scanner verification. Screenshots cannot be re-used.
+            <p className="mt-4 text-[11px] text-amber-300/90">
+              Present this QR code at the entrance. Single-use scan prevents duplicate reuse.
             </p>
           </div>
         )}

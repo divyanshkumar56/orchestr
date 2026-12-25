@@ -1,4 +1,4 @@
-import { NavLink, Outlet, useNavigate } from "react-router-dom";
+import { NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import {
   BadgeCheck,
   Building2,
@@ -44,12 +44,38 @@ export const NAV_BY_ROLE = {
   ],
 };
 
-const ROLE_TONE = {
-  student: "from-teal-300 to-cyan-400",
-  organizer: "from-sky-300 to-indigo-400",
-  incharge: "from-amber-300 to-orange-400",
-  osa_dean: "from-violet-300 to-fuchsia-400",
-  admin: "from-rose-300 to-pink-400",
+// Distinct living identity per role — crisp solid colors, zero neon gradients
+export const ROLE_THEME = {
+  student: {
+    avatar: "bg-emerald-500/15 text-emerald-300 ring-1 ring-emerald-500/30",
+    pill: "bg-emerald-500/10 text-emerald-300 ring-emerald-500/25",
+    dot: "bg-emerald-400",
+    iconActive: "text-emerald-400",
+  },
+  organizer: {
+    avatar: "bg-amber-500/15 text-amber-300 ring-1 ring-amber-500/30",
+    pill: "bg-amber-500/10 text-amber-300 ring-amber-500/25",
+    dot: "bg-amber-400",
+    iconActive: "text-amber-400",
+  },
+  incharge: {
+    avatar: "bg-sky-500/15 text-sky-300 ring-1 ring-sky-500/30",
+    pill: "bg-sky-500/10 text-sky-300 ring-sky-500/25",
+    dot: "bg-sky-400",
+    iconActive: "text-sky-400",
+  },
+  osa_dean: {
+    avatar: "bg-indigo-500/15 text-indigo-300 ring-1 ring-indigo-500/30",
+    pill: "bg-indigo-500/10 text-indigo-300 ring-indigo-500/25",
+    dot: "bg-indigo-400",
+    iconActive: "text-indigo-400",
+  },
+  admin: {
+    avatar: "bg-rose-500/15 text-rose-300 ring-1 ring-rose-500/30",
+    pill: "bg-rose-500/10 text-rose-300 ring-rose-500/25",
+    dot: "bg-rose-400",
+    iconActive: "text-rose-400",
+  },
 };
 
 function initials(name = "") {
@@ -62,29 +88,35 @@ function initials(name = "") {
     .toUpperCase();
 }
 
-function NavItem({ item, compact }) {
+function NavItem({ item, compact, theme }) {
   const Icon = item.icon;
   return (
     <NavLink
       to={item.to}
       end={item.end}
       className={({ isActive }) =>
-        `group relative flex items-center gap-3 rounded-xl px-3 py-2.5 text-sm font-medium transition-all duration-200 ${
+        `group relative flex items-center gap-2.5 rounded-lg px-3 py-2 text-sm transition-colors duration-150 ${
           compact ? "shrink-0" : ""
         } ${
           isActive
-            ? "bg-gradient-to-r from-teal-400/15 to-transparent text-white"
-            : "text-slate-400 hover:bg-white/[0.04] hover:text-slate-100"
+            ? "bg-carbon-800 font-semibold text-zinc-100"
+            : "font-medium text-zinc-400 hover:bg-carbon-850 hover:text-zinc-200"
         }`
       }
     >
       {({ isActive }) => (
         <>
           {isActive && !compact && (
-            <span className="absolute left-0 top-1/2 h-5 w-1 -translate-y-1/2 rounded-r-full bg-gradient-to-b from-teal-300 to-cyan-400" />
+            <span
+              className={`absolute left-0 top-1/2 h-4 w-[2px] -translate-y-1/2 rounded-full ${theme.dot}`}
+            />
           )}
-          <Icon className={`h-4 w-4 transition-colors ${isActive ? "text-teal-300" : "group-hover:text-slate-200"}`} />
-          {item.label}
+          <Icon
+            className={`h-4 w-4 transition-colors ${
+              isActive ? theme.iconActive : "text-zinc-500 group-hover:text-zinc-300"
+            }`}
+          />
+          <span className="flex-1">{item.label}</span>
         </>
       )}
     </NavLink>
@@ -94,58 +126,84 @@ function NavItem({ item, compact }) {
 export default function Layout() {
   const { user, logout } = useAuth();
   const navigate = useNavigate();
+  const location = useLocation();
   const nav = NAV_BY_ROLE[user.role] || [OVERVIEW];
+  const theme = ROLE_THEME[user.role] || ROLE_THEME.student;
 
   function handleLogout() {
     logout();
-    navigate("/login", { replace: true });
+    navigate("/", { replace: true });
   }
 
   return (
-    <div className="min-h-screen lg:pl-64">
+    <div className="min-h-screen bg-carbon-950 lg:pl-60">
       {/* Desktop sidebar */}
-      <aside className="fixed inset-y-0 left-0 z-30 hidden w-64 flex-col border-r border-white/[0.06] bg-ink-900/70 backdrop-blur-xl lg:flex">
-        <div className="flex items-center gap-3 px-5 pb-6 pt-6">
-          <Logo size={38} />
-          <div>
-            <p className="font-display text-lg font-bold leading-none text-white">Orchestr</p>
-            <p className="mt-1 text-[10.5px] uppercase tracking-[0.16em] text-slate-500">Every Event. Perfectly Coordinated.</p>
+      <aside className="fixed inset-y-0 left-0 z-30 hidden w-60 flex-col border-r border-zinc-800/90 bg-carbon-900 lg:flex">
+        <div className="flex items-center justify-between border-b border-zinc-800/80 px-4 py-4">
+          <div className="flex items-center gap-2.5">
+            <Logo size={30} />
+            <div className="min-w-0">
+              <p className="font-display text-base font-bold leading-none tracking-tight text-zinc-100">
+                Orchestr
+              </p>
+              <p className="mt-0.5 truncate text-[11px] text-zinc-500">Chitkara Campus</p>
+            </div>
           </div>
         </div>
 
-        <p className="px-5 pb-2 text-[10.5px] font-semibold uppercase tracking-[0.18em] text-slate-600">Workspace</p>
-        <nav className="flex flex-1 flex-col gap-1 px-3" aria-label="Primary">
+        <div className="flex items-center justify-between px-4 pb-2 pt-5">
+          <p className="font-mono text-[10px] font-medium uppercase tracking-[0.14em] text-zinc-500">
+            Workspace
+          </p>
+          <span
+            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset ${theme.pill}`}
+          >
+            <span className={`h-1 w-1 rounded-full ${theme.dot}`} />
+            {ROLE_LABELS[user.role]}
+          </span>
+        </div>
+
+        <nav className="flex flex-1 flex-col gap-0.5 px-2.5" aria-label="Primary">
           {nav.map((item) => (
-            <NavItem key={item.to + item.label} item={item} />
+            <NavItem key={item.to + item.label} item={item} theme={theme} />
           ))}
         </nav>
 
-        <div className="m-3 rounded-2xl border border-white/[0.06] bg-white/[0.03] p-3">
-          <div className="flex items-center gap-3">
+        <div className="border-t border-zinc-800/80 p-3">
+          <div className="flex items-center gap-2.5 rounded-xl border border-zinc-800/80 bg-carbon-950/70 p-2.5">
             <span
-              className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-gradient-to-br text-sm font-bold text-ink-950 ${
-                ROLE_TONE[user.role] || ROLE_TONE.student
-              }`}
+              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-lg font-display text-xs font-bold ${theme.avatar}`}
             >
               {initials(user.name)}
             </span>
             <div className="min-w-0">
-              <p className="truncate text-sm font-semibold text-white">{user.name}</p>
-              <p className="truncate text-xs text-slate-500">{ROLE_LABELS[user.role]}</p>
+              <p className="truncate text-sm font-semibold text-zinc-100">{user.name}</p>
+              <p className="truncate text-xs text-zinc-500">
+                {user.department || ROLE_LABELS[user.role]}
+              </p>
             </div>
           </div>
-          <button id="logout-button" onClick={handleLogout} className="btn btn-ghost btn-sm mt-3 w-full">
+          <button
+            id="logout-button"
+            onClick={handleLogout}
+            className="btn btn-ghost btn-sm mt-2.5 w-full"
+          >
             <LogOut className="h-3.5 w-3.5" /> Sign out
           </button>
         </div>
       </aside>
 
       {/* Mobile top bar */}
-      <header className="sticky top-0 z-30 border-b border-white/[0.06] bg-ink-900/80 backdrop-blur-xl lg:hidden">
+      <header className="sticky top-0 z-30 border-b border-zinc-800 bg-carbon-900/95 backdrop-blur lg:hidden">
         <div className="flex items-center justify-between px-4 py-3">
           <div className="flex items-center gap-2.5">
-            <Logo size={30} />
-            <span className="font-display font-bold text-white">Orchestr</span>
+            <Logo size={28} />
+            <span className="font-display font-bold tracking-tight text-zinc-100">Orchestr</span>
+            <span
+              className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[10px] font-medium ring-1 ring-inset ${theme.pill}`}
+            >
+              {ROLE_LABELS[user.role]}
+            </span>
           </div>
           <button onClick={handleLogout} className="btn btn-ghost btn-sm" aria-label="Sign out">
             <LogOut className="h-3.5 w-3.5" />
@@ -153,13 +211,15 @@ export default function Layout() {
         </div>
         <nav className="flex gap-1 overflow-x-auto px-3 pb-2" aria-label="Primary mobile">
           {nav.map((item) => (
-            <NavItem key={item.to + item.label} item={item} compact />
+            <NavItem key={item.to + item.label} item={item} compact theme={theme} />
           ))}
         </nav>
       </header>
 
-      <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-10 lg:py-10">
-        <Outlet />
+      <main className="mx-auto max-w-6xl px-4 py-7 sm:px-6 lg:px-10 lg:py-9">
+        <div key={location.pathname} className="animate-page-enter">
+          <Outlet />
+        </div>
       </main>
     </div>
   );

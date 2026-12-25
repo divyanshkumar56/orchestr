@@ -1,16 +1,5 @@
 import { useEffect, useState } from "react";
-import {
-  Building2,
-  Cpu,
-  Plus,
-  Search,
-  Users,
-  Edit2,
-  CheckCircle2,
-  XCircle,
-  Shield,
-  Layers,
-} from "lucide-react";
+import { Building2, Cpu, Plus, Search, Edit2, Shield } from "lucide-react";
 import { useAuth } from "../context/AuthContext";
 import { useToast } from "../context/ToastContext";
 import api, { errMsg } from "../api/client";
@@ -27,7 +16,6 @@ export default function Catalog() {
   const [filterType, setFilterType] = useState("all");
   const [searchQuery, setSearchQuery] = useState("");
 
-  // Modal State
   const [modalOpen, setModalOpen] = useState(false);
   const [editingResource, setEditingResource] = useState(null);
   const [saving, setSaving] = useState(false);
@@ -117,9 +105,9 @@ export default function Catalog() {
   return (
     <div>
       <PageHeader
-        eyebrow="Campus Infrastructure"
-        title="Resource & Venue Catalog"
-        subtitle="Manage official campus venues and shared event gear. Bookings enforce physical seat caps and sequential In-Charge locks."
+        eyebrow="Catalog"
+        title="Venue & Resource Catalog"
+        subtitle="Official campus spaces and shared event equipment with assigned in-charges."
         actions={
           isAdmin && (
             <button id="add-resource-btn" onClick={handleOpenAdd} className="btn btn-primary">
@@ -130,44 +118,47 @@ export default function Catalog() {
       />
 
       {/* Filter and Search Bar */}
-      <div className="glass p-4 mb-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex items-center gap-2 w-full sm:w-auto">
-          <button
-            onClick={() => setFilterType("all")}
-            className={`btn btn-sm ${
-              filterType === "all" ? "btn-primary" : "btn-ghost"
-            }`}
-          >
-            All Resources ({resources.length})
-          </button>
-          <button
-            onClick={() => setFilterType("venue")}
-            className={`btn btn-sm ${
-              filterType === "venue" ? "btn-primary" : "btn-ghost"
-            }`}
-          >
-            <Building2 className="h-3.5 w-3.5" /> Venues (
-            {resources.filter((r) => r.type === "venue").length})
-          </button>
-          <button
-            onClick={() => setFilterType("equipment")}
-            className={`btn btn-sm ${
-              filterType === "equipment" ? "btn-primary" : "btn-ghost"
-            }`}
-          >
-            <Cpu className="h-3.5 w-3.5" /> Equipment (
-            {resources.filter((r) => r.type === "equipment").length})
-          </button>
+      <div className="mb-6 flex flex-col items-center justify-between gap-3 sm:flex-row">
+        <div className="inline-flex w-full items-center gap-1 rounded-xl border border-zinc-800 bg-carbon-900 p-1 shadow-card sm:w-auto">
+          {[
+            { key: "all", label: `All (${resources.length})` },
+            {
+              key: "venue",
+              label: `Venues (${resources.filter((r) => r.type === "venue").length})`,
+              icon: Building2,
+            },
+            {
+              key: "equipment",
+              label: `Equipment (${resources.filter((r) => r.type === "equipment").length})`,
+              icon: Cpu,
+            },
+          ].map((tab) => {
+            const Icon = tab.icon;
+            return (
+              <button
+                key={tab.key}
+                onClick={() => setFilterType(tab.key)}
+                className={`inline-flex flex-1 items-center justify-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium transition sm:flex-none ${
+                  filterType === tab.key
+                    ? "bg-zinc-100 font-semibold text-zinc-950"
+                    : "text-zinc-400 hover:bg-carbon-800 hover:text-zinc-100"
+                }`}
+              >
+                {Icon && <Icon className="h-3.5 w-3.5" />}
+                {tab.label}
+              </button>
+            );
+          })}
         </div>
 
         <div className="relative w-full sm:w-72">
-          <Search className="absolute left-3.5 top-1/2 -translate-y-1/2 h-4 w-4 text-slate-500" />
+          <Search className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-zinc-500" />
           <input
             type="text"
             placeholder="Search venue, lab, or gear..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="input pl-10 py-1.5 text-xs"
+            className="input py-2 pl-9 text-xs"
           />
         </div>
       </div>
@@ -188,25 +179,25 @@ export default function Catalog() {
             return (
               <div
                 key={r._id}
-                className="glass glass-hover p-5 flex flex-col justify-between"
+                className="glass glass-hover flex h-full flex-col justify-between p-5"
               >
                 <div>
-                  <div className="flex items-start justify-between gap-2 mb-3">
+                  <div className="mb-3 flex items-start justify-between gap-2">
                     <span
-                      className={`p-2.5 rounded-xl ${
+                      className={`rounded-lg p-2 ring-1 ${
                         isVenue
-                          ? "bg-teal-400/15 text-teal-300 ring-1 ring-teal-400/30"
-                          : "bg-cyan-400/15 text-cyan-300 ring-1 ring-cyan-400/30"
+                          ? "bg-amber-500/10 text-amber-300 ring-amber-500/20"
+                          : "bg-sky-500/10 text-sky-300 ring-sky-500/20"
                       }`}
                     >
-                      {isVenue ? <Building2 className="h-5 w-5" /> : <Cpu className="h-5 w-5" />}
+                      {isVenue ? <Building2 className="h-4 w-4" /> : <Cpu className="h-4 w-4" />}
                     </span>
                     <div className="flex items-center gap-1.5">
                       <span
-                        className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold uppercase tracking-wider ${
+                        className={`inline-flex items-center rounded-full px-2 py-0.5 text-[10.5px] font-medium ring-1 ring-inset ${
                           r.isActive
-                            ? "bg-emerald-400/10 text-emerald-300"
-                            : "bg-rose-400/10 text-rose-300"
+                            ? "bg-emerald-500/10 text-emerald-300 ring-emerald-500/25"
+                            : "bg-rose-500/10 text-rose-300 ring-rose-500/25"
                         }`}
                       >
                         {r.isActive ? "Active" : "Inactive"}
@@ -214,7 +205,7 @@ export default function Catalog() {
                       {isAdmin && (
                         <button
                           onClick={() => handleOpenEdit(r)}
-                          className="p-1 text-slate-400 hover:text-white rounded hover:bg-white/10"
+                          className="rounded-md p-1 text-zinc-400 transition hover:bg-zinc-800 hover:text-zinc-100"
                           title="Edit Resource"
                         >
                           <Edit2 className="h-3.5 w-3.5" />
@@ -223,25 +214,32 @@ export default function Catalog() {
                     </div>
                   </div>
 
-                  <h3 className="font-bold text-white text-lg">{r.name}</h3>
-                  <p className="text-xs text-slate-400 mt-0.5">{r.building}</p>
+                  <h3 className="text-base font-semibold text-zinc-100">{r.name}</h3>
+                  <p className="mt-0.5 text-xs text-zinc-400">{r.building}</p>
                 </div>
 
-                <div className="mt-5 pt-4 border-t border-white/[0.06] space-y-2 text-xs">
+                <div className="mt-5 space-y-2 border-t border-zinc-800/80 pt-3.5 text-xs">
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400">
-                      {isVenue ? "Physical Capacity" : "Available Units"}
+                    <span className="text-zinc-400">
+                      {isVenue ? "Physical Capacity" : "Available Stock"}
                     </span>
-                    <span className="font-bold text-white text-sm">
-                      {r.capacity} {isVenue ? "Seats" : "Units"}
+                    <span className="font-mono font-semibold text-zinc-100 tabular-nums">
+                      {r.capacity}{" "}
+                      {isVenue
+                        ? r.capacity === 1
+                          ? "seat"
+                          : "seats"
+                        : r.capacity === 1
+                        ? "unit"
+                        : "units"}
                     </span>
                   </div>
 
                   <div className="flex items-center justify-between">
-                    <span className="text-slate-400 flex items-center gap-1">
-                      <Shield className="h-3 w-3 text-amber-300" /> Assigned In-Charge
+                    <span className="flex items-center gap-1 text-zinc-400">
+                      <Shield className="h-3 w-3 text-sky-400" /> In-Charge
                     </span>
-                    <span className="font-medium text-slate-200">
+                    <span className="font-medium text-zinc-200">
                       {r.inchargeId?.name || "Unassigned"}
                     </span>
                   </div>
@@ -252,7 +250,7 @@ export default function Catalog() {
         </div>
       )}
 
-      {/* Add / Edit Resource Modal (Admin Only) */}
+      {/* Add / Edit Resource Modal */}
       {isAdmin && (
         <Modal
           open={modalOpen}
@@ -299,8 +297,18 @@ export default function Catalog() {
                   onChange={(nextType) => setForm({ ...form, type: nextType })}
                   disabled={Boolean(editingResource)}
                   options={[
-                    { value: "venue", label: "Venue (Room)", sublabel: "Auditorium, hall, lab, or ground", icon: Building2 },
-                    { value: "equipment", label: "Equipment (Gear)", sublabel: "Shared AV or lab units", icon: Cpu },
+                    {
+                      value: "venue",
+                      label: "Venue (Room)",
+                      sublabel: "Auditorium, hall, lab, or ground",
+                      icon: Building2,
+                    },
+                    {
+                      value: "equipment",
+                      label: "Equipment (Gear)",
+                      sublabel: "Shared AV or lab units",
+                      icon: Cpu,
+                    },
                   ]}
                 />
               </div>
@@ -320,13 +328,13 @@ export default function Catalog() {
             </div>
 
             <div>
-              <label className="label">Building / Facility Location</label>
+              <label className="label">Building / Location</label>
               <input
                 className="input"
                 required
                 value={form.building}
                 onChange={(e) => setForm({ ...form, building: e.target.value })}
-                placeholder="e.g. Tech Block A"
+                placeholder="e.g. Turing Block"
               />
             </div>
 
@@ -351,9 +359,9 @@ export default function Catalog() {
                 id="is-active-toggle"
                 checked={form.isActive}
                 onChange={(e) => setForm({ ...form, isActive: e.target.checked })}
-                className="rounded border-white/20 bg-ink-900 text-teal-400 focus:ring-teal-400/20"
+                className="rounded border-zinc-700 bg-carbon-950 text-amber-400 focus:ring-amber-400/20"
               />
-              <label htmlFor="is-active-toggle" className="text-xs text-slate-300">
+              <label htmlFor="is-active-toggle" className="text-xs text-zinc-300">
                 Resource is active and available for club bookings
               </label>
             </div>

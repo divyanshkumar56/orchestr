@@ -6,7 +6,6 @@ import {
   Calendar,
   Clock,
   ShieldAlert,
-  User,
   Award,
   Copy,
   Check,
@@ -60,18 +59,17 @@ export default function VerifyCertificate() {
   }
 
   return (
-    <div className="relative flex min-h-screen flex-col items-center justify-center overflow-hidden px-4 py-12">
-      <div className="pointer-events-none absolute -left-40 -top-40 h-[460px] w-[460px] rounded-full bg-teal-400/15 blur-[120px]" />
-      <div className="pointer-events-none absolute -bottom-40 right-0 h-[420px] w-[420px] rounded-full bg-violet-500/15 blur-[120px]" />
-
-      <div className="relative z-10 w-full max-w-xl">
+    <div className="flex min-h-screen flex-col items-center justify-center bg-carbon-950 px-4 py-12">
+      <div className="w-full max-w-xl">
         {/* Brand Header */}
-        <div className="mb-8 flex items-center justify-between">
-          <Link to="/" className="flex items-center gap-3">
-            <Logo size={38} />
+        <div className="mb-6 flex items-center justify-between">
+          <Link to="/" className="flex items-center gap-2.5">
+            <Logo size={32} />
             <div>
-              <p className="font-display text-lg font-bold leading-none text-white">Orchestr</p>
-              <p className="mt-1 text-[10px] uppercase tracking-[0.16em] text-slate-500">
+              <p className="font-display text-base font-bold leading-none text-zinc-100">
+                Orchestr
+              </p>
+              <p className="mt-0.5 font-mono text-[10px] uppercase tracking-[0.14em] text-zinc-500">
                 Certificate Verification
               </p>
             </div>
@@ -85,66 +83,70 @@ export default function VerifyCertificate() {
         {/* Verification Card */}
         <div className="glass p-7 sm:p-8">
           {loading ? (
-            <div className="flex flex-col items-center justify-center py-12 gap-3">
-              <Spinner className="h-6 w-6 text-teal-300" />
-              <p className="text-xs text-slate-400">Verifying cryptographic signature...</p>
+            <div className="flex flex-col items-center justify-center gap-3 py-12">
+              <Spinner className="h-6 w-6 text-amber-400" />
+              <p className="text-xs text-zinc-400">Verifying cryptographic signature...</p>
             </div>
           ) : error || !certificate ? (
-            <div className="flex flex-col items-center text-center py-6">
-              <span className="mb-4 flex h-14 w-14 items-center justify-center rounded-2xl bg-rose-500/15 text-rose-400 ring-1 ring-rose-400/30">
-                <ShieldAlert className="h-7 w-7" />
+            <div className="flex flex-col items-center py-6 text-center">
+              <span className="mb-4 flex h-12 w-12 items-center justify-center rounded-xl border border-rose-500/30 bg-rose-500/10 text-rose-400">
+                <ShieldAlert className="h-6 w-6" />
               </span>
-              <h1 className="text-xl font-bold text-white">Certificate Not Verified</h1>
-              <p className="mt-2 max-w-md text-sm text-rose-200/90">
+              <h1 className="text-xl font-bold text-zinc-100">Certificate Not Verified</h1>
+              <p className="mt-2 max-w-md text-sm text-rose-300">
                 {error || "This certificate could not be verified against campus attendance records."}
               </p>
-              <p className="mt-4 text-xs text-slate-500 font-mono break-all">
+              <p className="mt-4 break-all font-mono text-xs text-zinc-500">
                 Ref: {registrationId}
               </p>
             </div>
           ) : (
             <div className="space-y-6">
               {/* Verified Banner */}
-              <div className="flex items-start gap-3.5 rounded-2xl border border-emerald-400/30 bg-emerald-400/10 p-4">
-                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-emerald-400/20 text-emerald-300">
-                  <BadgeCheck className="h-6 w-6" />
-                </span>
+              <div className="flex items-start gap-3 rounded-xl border border-emerald-500/30 bg-emerald-500/10 p-4">
+                <BadgeCheck className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
                 <div>
-                  <p className="text-xs font-bold uppercase tracking-wider text-emerald-300">
+                  <p className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
                     Authentic Attendance Record
                   </p>
-                  <p className="mt-0.5 text-xs text-slate-300">
+                  <p className="mt-0.5 text-xs text-zinc-300">
                     Verified against official Orchestr door QR check-in logs and HMAC-SHA256 signature.
                   </p>
                 </div>
               </div>
 
               {/* Attendee & Event */}
-              <div className="text-center py-2">
-                <p className="text-xs uppercase tracking-[0.18em] text-slate-500">Awarded To</p>
-                <h1 className="mt-1 font-display text-3xl font-bold text-white">
+              <div className="py-1 text-center">
+                <p className="font-mono text-[10.5px] uppercase tracking-[0.16em] text-zinc-500">
+                  Awarded To
+                </p>
+                <h1 className="mt-1 font-display text-3xl font-bold tracking-tight text-zinc-100">
                   {certificate.studentName}
                 </h1>
-                <p className="mt-1 text-xs font-medium text-teal-300">
+                <p className="mt-1 text-xs font-medium text-amber-300">
                   {certificate.department} Department
                 </p>
 
-                <div className="mt-5 rounded-2xl border border-white/[0.06] bg-ink-950/60 p-4 text-left space-y-2.5 text-xs">
+                <div className="mt-6 space-y-3 rounded-xl border border-zinc-800 bg-carbon-950/70 p-4 text-left text-xs">
                   <div className="flex items-start gap-2.5">
-                    <Award className="h-4 w-4 shrink-0 text-teal-300 mt-0.5" />
+                    <Award className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
                     <div>
-                      <p className="text-[10.5px] uppercase tracking-wider text-slate-500">Event</p>
-                      <p className="font-bold text-white text-sm">{certificate.eventTitle}</p>
-                      <p className="text-slate-400">Hosted by {certificate.clubName}</p>
+                      <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                        Event
+                      </p>
+                      <p className="text-sm font-semibold text-zinc-100">{certificate.eventTitle}</p>
+                      <p className="text-zinc-400">Hosted by {certificate.clubName}</p>
                     </div>
                   </div>
 
-                  <div className="grid gap-2.5 pt-2 border-t border-white/[0.06] sm:grid-cols-2">
+                  <div className="grid gap-3 border-t border-zinc-800/80 pt-3 sm:grid-cols-2">
                     <div className="flex items-start gap-2">
-                      <Building2 className="h-3.5 w-3.5 shrink-0 text-slate-500 mt-0.5" />
+                      <Building2 className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500" />
                       <div>
-                        <p className="text-[10px] uppercase tracking-wider text-slate-500">Venue</p>
-                        <p className="font-medium text-slate-200">
+                        <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                          Venue
+                        </p>
+                        <p className="font-medium text-zinc-200">
                           {certificate.venueName}
                           {certificate.venueBuilding ? ` (${certificate.venueBuilding})` : ""}
                         </p>
@@ -152,19 +154,21 @@ export default function VerifyCertificate() {
                     </div>
 
                     <div className="flex items-start gap-2">
-                      <Calendar className="h-3.5 w-3.5 shrink-0 text-slate-500 mt-0.5" />
+                      <Calendar className="mt-0.5 h-3.5 w-3.5 shrink-0 text-zinc-500" />
                       <div>
-                        <p className="text-[10px] uppercase tracking-wider text-slate-500">Event Schedule</p>
-                        <p className="font-medium text-slate-200">
+                        <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
+                          Schedule
+                        </p>
+                        <p className="font-medium text-zinc-200">
                           {fmtRange(certificate.eventStartTime, certificate.eventEndTime)}
                         </p>
                       </div>
                     </div>
 
                     <div className="flex items-start gap-2 sm:col-span-2">
-                      <Clock className="h-3.5 w-3.5 shrink-0 text-emerald-400 mt-0.5" />
+                      <Clock className="mt-0.5 h-3.5 w-3.5 shrink-0 text-emerald-400" />
                       <div>
-                        <p className="text-[10px] uppercase tracking-wider text-slate-500">
+                        <p className="font-mono text-[10px] uppercase tracking-wider text-zinc-500">
                           Verified Door Check-In
                         </p>
                         <p className="font-medium text-emerald-300">
@@ -177,23 +181,19 @@ export default function VerifyCertificate() {
               </div>
 
               {/* Cryptographic Verification Footer */}
-              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-white/[0.08] bg-ink-900/80 px-4 py-3">
+              <div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-zinc-800 bg-carbon-950/70 px-4 py-3">
                 <div>
-                  <p className="text-[10px] font-semibold uppercase tracking-wider text-slate-500">
+                  <p className="font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-500">
                     HMAC-SHA256 Verification ID
                   </p>
-                  <p className="font-mono text-sm font-bold text-teal-300">
+                  <p className="font-mono text-sm font-semibold text-zinc-100">
                     {certificate.verificationCode}
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={handleCopyLink}
-                  className="btn btn-ghost btn-sm border border-white/10"
-                >
+                <button type="button" onClick={handleCopyLink} className="btn btn-ghost btn-sm">
                   {copied ? (
                     <>
-                      <Check className="h-3.5 w-3.5 text-emerald-300" /> Copied
+                      <Check className="h-3.5 w-3.5 text-emerald-400" /> Copied
                     </>
                   ) : (
                     <>

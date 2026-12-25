@@ -3,15 +3,9 @@ import { Link } from "react-router-dom";
 import {
   CalendarCheck,
   CalendarPlus,
-  Building2,
-  Clock,
   ScanLine,
   CheckCircle2,
   XCircle,
-  Users,
-  ShieldCheck,
-  BadgeCheck,
-  AlertTriangle,
   Trash2,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
@@ -25,7 +19,6 @@ import {
   EmptyState,
   LoadingGrid,
   ConfirmButton,
-  Spinner,
 } from "../../components/ui";
 import { fmtDateTime, fmtRange, fmtEquipmentList } from "../../utils/format";
 
@@ -99,7 +92,7 @@ export default function MyEvents() {
   return (
     <div>
       <PageHeader
-        eyebrow="Organizer Portal"
+        eyebrow="Club Events"
         title="My Club Events"
         subtitle="Manage your scheduled club events, door check-ins, and attendee rosters."
         actions={
@@ -115,40 +108,37 @@ export default function MyEvents() {
         <EmptyState
           icon={CalendarCheck}
           title="No event requests submitted yet"
-          message="Your club hasn't placed any venue bookings. Submit a request to lock a venue slot."
+          message="Your club hasn't placed any venue bookings. Submit a request to hold a venue slot."
           action={
             <Link to="/book" className="btn btn-primary btn-sm">
-              Book a Venue Now
+              Book a Venue
             </Link>
           }
         />
       ) : (
-        <div className="space-y-6">
+        <div className="space-y-5">
           {bookings.map((b) => {
             const isHoldActive = ["PENDING_INCHARGE", "PENDING_OSA_DEAN", "APPROVED_OPEN"].includes(
               b.status
             );
             const isOpen = b.status === "APPROVED_OPEN";
-            const isCompleted = b.status === "COMPLETED";
-            const isRejected = b.status === "REJECTED";
-            const isCancelled = b.status === "CANCELLED";
             const isBusy = actionBusyId === b._id;
 
             return (
               <div key={b._id} className="glass glass-hover p-6">
-                <div className="flex flex-col lg:flex-row lg:items-center lg:justify-between gap-4 mb-4">
+                <div className="mb-4 flex flex-col gap-4 lg:flex-row lg:items-center lg:justify-between">
                   <div>
-                    <div className="flex items-center gap-2 mb-1">
-                      <h3 className="font-bold text-white text-xl">{b.title}</h3>
+                    <div className="mb-1 flex flex-wrap items-center gap-2">
+                      <h3 className="text-lg font-bold text-zinc-100">{b.title}</h3>
                       <StatusBadge status={b.status} />
                     </div>
-                    <p className="text-xs text-slate-400">
-                      Host: <span className="text-teal-300 font-semibold">{b.clubName}</span> ·{" "}
+                    <p className="text-xs text-zinc-400">
+                      Host: <span className="font-medium text-amber-300">{b.clubName}</span> ·{" "}
                       {b.venueId?.name || "Campus Venue"} ({b.venueId?.building || "Main"})
                     </p>
                   </div>
 
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     {isOpen && (
                       <Link
                         to={`/my-events/${b._id}/scanner`}
@@ -163,7 +153,7 @@ export default function MyEvents() {
                         onConfirm={() => handleCompleteEvent(b._id)}
                         disabled={isBusy}
                         confirmLabel="Confirm Close & Flag No-Shows"
-                        className="btn btn-violet btn-sm"
+                        className="btn btn-ghost btn-sm"
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> Close Event
                       </ConfirmButton>
@@ -185,7 +175,7 @@ export default function MyEvents() {
                         onConfirm={() => handleDeleteBooking(b._id)}
                         disabled={isBusy}
                         confirmLabel="Delete Permanently"
-                        className="btn btn-ghost btn-sm text-rose-400 hover:text-rose-300 hover:bg-rose-500/10"
+                        className="btn btn-ghost btn-sm text-rose-400 hover:bg-rose-500/10 hover:text-rose-300"
                       >
                         <Trash2 className="h-3.5 w-3.5" /> Delete
                       </ConfirmButton>
@@ -194,31 +184,31 @@ export default function MyEvents() {
                 </div>
 
                 {/* Pipeline visualizer */}
-                <div className="my-5 p-4 rounded-xl bg-ink-950/60 border border-white/[0.04]">
+                <div className="my-4 rounded-xl border border-zinc-800/80 bg-carbon-950/70 p-4">
                   <StatusPipeline booking={b} />
                 </div>
 
-                {/* Details Grid */}
-                <div className="grid gap-4 sm:grid-cols-3 pt-4 border-t border-white/[0.06] text-xs">
-                  <div>
-                    <span className="text-slate-400 block mb-1">Scheduled Window</span>
-                    <span className="font-semibold text-white">
+                {/* Symmetric Details Bar */}
+                <div className="sym-grid text-xs sm:grid-cols-3">
+                  <div className="bg-carbon-950/60 p-3.5">
+                    <span className="mb-1 block text-zinc-500">Scheduled Window</span>
+                    <span className="font-semibold text-zinc-100">
                       {fmtRange(b.startTime, b.endTime)}
                     </span>
-                    <p className="text-[11px] text-teal-300/80 mt-0.5">
-                      Cleanup Buffer: until {fmtDateTime(b.bufferEndTime)}
+                    <p className="mt-0.5 text-[11px] text-zinc-400">
+                      Turnaround gap until {fmtDateTime(b.bufferEndTime)}
                     </p>
                   </div>
 
-                  <div>
-                    <span className="text-slate-400 block mb-1">Equipped Gear</span>
-                    <span className="text-slate-200">
+                  <div className="bg-carbon-950/60 p-3.5">
+                    <span className="mb-1 block text-zinc-500">Equipment</span>
+                    <span className="text-zinc-200">
                       {fmtEquipmentList(b, "No extra equipment")}
                     </span>
                   </div>
 
-                  <div>
-                    <span className="text-slate-400 block mb-1">Seat Registration Cap</span>
+                  <div className="bg-carbon-950/60 p-3.5">
+                    <span className="mb-1.5 block text-zinc-500">Seat Registration Cap</span>
                     <SeatBar
                       confirmed={b.confirmedCount || 0}
                       total={b.requestedSeats}
@@ -227,25 +217,23 @@ export default function MyEvents() {
                   </div>
                 </div>
 
-                {/* Approval Remarks Banner (if any) */}
+                {/* Approval Remarks Banner */}
                 {(b.inchargeApproval?.remarks || b.deanApproval?.remarks || b.rejectionReason) && (
-                  <div className="mt-4 p-3 rounded-xl bg-ink-900 border border-white/[0.06] text-xs space-y-1">
+                  <div className="mt-4 space-y-1 rounded-xl border border-zinc-800 bg-carbon-950/70 p-3 text-xs">
                     {b.inchargeApproval?.remarks && (
-                      <p className="text-slate-300">
-                        <span className="text-amber-300 font-semibold">In-Charge Note:</span>{" "}
+                      <p className="text-zinc-300">
+                        <span className="font-semibold text-sky-300">In-Charge Note:</span>{" "}
                         {b.inchargeApproval.remarks}
                       </p>
                     )}
                     {b.deanApproval?.remarks && (
-                      <p className="text-slate-300">
-                        <span className="text-violet-300 font-semibold">Dean Note:</span>{" "}
+                      <p className="text-zinc-300">
+                        <span className="font-semibold text-indigo-300">Dean Note:</span>{" "}
                         {b.deanApproval.remarks}
                       </p>
                     )}
                     {b.rejectionReason && (
-                      <p className="text-rose-300 font-semibold">
-                        Reason for Cancellation/Rejection: {b.rejectionReason}
-                      </p>
+                      <p className="font-medium text-rose-300">Reason: {b.rejectionReason}</p>
                     )}
                   </div>
                 )}

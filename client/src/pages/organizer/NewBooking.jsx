@@ -30,7 +30,6 @@ export default function NewBooking() {
   const [conflictError, setConflictError] = useState(null);
   const [conflictNextStart, setConflictNextStart] = useState(null);
 
-  // Form State
   const now = new Date();
   const defaultStart = new Date(now.getTime() + 24 * 60 * 60 * 1000);
   defaultStart.setHours(14, 0, 0, 0);
@@ -75,7 +74,6 @@ export default function NewBooking() {
     loadResources();
   }, []);
 
-  // Live buffer computation
   const startDate = new Date(form.startTime);
   const endDate = new Date(form.endTime);
   const validRange =
@@ -98,7 +96,6 @@ export default function NewBooking() {
       })()
     : null;
 
-  // Fetch booked slots for the selected venue + date so organizers see free windows visually
   useEffect(() => {
     if (!form.venueId || !scheduleDayStart || Number.isNaN(scheduleDayStart.getTime())) {
       setVenueSchedule([]);
@@ -167,7 +164,6 @@ export default function NewBooking() {
     }));
   }
 
-  // Fetch live slot-specific equipment availability whenever the time window changes
   useEffect(() => {
     if (!validRange) {
       setAvailabilityMap({});
@@ -244,7 +240,6 @@ export default function NewBooking() {
       return;
     }
 
-    // Client-side guard against exceeding known slot availability
     for (const [resourceId, quantity] of selectedEquipmentEntries) {
       const eq = equipment.find((item) => item._id === resourceId);
       const slotAvail = availabilityMap[resourceId];
@@ -275,9 +270,7 @@ export default function NewBooking() {
         requestedSeats: Number(form.requestedSeats),
         bufferMinutes: Number(form.bufferMinutes),
       });
-      toast.success(
-        `Provisional hold locked! Event submitted for In-Charge approval.`
-      );
+      toast.success("Provisional hold placed! Request submitted for In-Charge approval.");
       navigate("/my-events");
     } catch (err) {
       const message = errMsg(err);
@@ -293,26 +286,27 @@ export default function NewBooking() {
   }
 
   return (
-    <div className="max-w-4xl mx-auto">
+    <div className="mx-auto max-w-4xl">
       <PageHeader
-        eyebrow="Venue Reservations"
+        eyebrow="Reservations"
         title="Book Venue & Equipment"
-        subtitle="Request campus spaces and variable equipment quantities for your club's upcoming events."
+        subtitle="Request campus spaces and exact equipment quantities for your club's upcoming event."
       />
 
       {conflictError && (
-        <div className="mb-6 p-4 rounded-xl bg-rose-500/15 border border-rose-500/30 text-rose-200 flex items-start gap-3">
-          <ShieldAlert className="h-5 w-5 shrink-0 text-rose-400 mt-0.5" />
+        <div className="mb-6 flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-rose-200">
+          <ShieldAlert className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
           <div>
-            <h4 className="font-bold text-sm">Slot Unavailable</h4>
-            <p className="text-xs text-rose-200 mt-1 leading-relaxed">{conflictError}</p>
+            <h4 className="text-sm font-semibold text-zinc-100">Slot Unavailable</h4>
+            <p className="mt-1 text-xs leading-relaxed text-rose-200">{conflictError}</p>
             {conflictNextStart ? (
-              <p className="text-xs text-teal-200 font-semibold mt-2">
+              <p className="mt-2 text-xs font-semibold text-amber-300">
                 Earliest next start for this venue: {fmtDateTime(conflictNextStart)}
               </p>
             ) : (
-              <p className="text-[11px] text-rose-300/80 mt-2">
-                Pick an alternate time, choose a different venue, or lower requested equipment units.
+              <p className="mt-2 text-[11px] text-rose-300/80">
+                Pick an alternate time, choose a different venue, or lower requested equipment
+                units.
               </p>
             )}
           </div>
@@ -321,8 +315,8 @@ export default function NewBooking() {
 
       <form onSubmit={handleSubmit} className="space-y-6">
         {/* Basic Event Info */}
-        <div className="glass p-6 space-y-4">
-          <h3 className="font-bold text-white text-base">1. Event & Club Details</h3>
+        <div className="glass space-y-4 p-6">
+          <h3 className="text-sm font-semibold text-zinc-100">1. Event &amp; Club Details</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">Event Title</label>
@@ -347,7 +341,7 @@ export default function NewBooking() {
           </div>
 
           <div>
-            <label className="label">Description & Agenda</label>
+            <label className="label">Description &amp; Agenda</label>
             <textarea
               rows={3}
               className="input resize-none"
@@ -359,12 +353,12 @@ export default function NewBooking() {
         </div>
 
         {/* Venue & Capacity */}
-        <div className="glass p-6 space-y-4">
+        <div className="glass space-y-4 p-6">
           <div className="flex items-center justify-between">
-            <h3 className="font-bold text-white text-base">2. Venue & Seat Allotment</h3>
+            <h3 className="text-sm font-semibold text-zinc-100">2. Venue &amp; Seat Allotment</h3>
             {selectedVenue && (
-              <span className="text-xs text-teal-300 font-semibold">
-                Venue Max: {selectedVenue.capacity} physical seats
+              <span className="font-mono text-xs font-medium text-amber-300">
+                Max {selectedVenue.capacity} seats
               </span>
             )}
           </div>
@@ -408,17 +402,17 @@ export default function NewBooking() {
                   setForm({ ...form, requestedSeats: Number(e.target.value) })
                 }
               />
-              <p className="text-[11px] text-slate-400 mt-1">
+              <p className="mt-1 text-[11px] text-zinc-500">
                 Strictly capped at venue capacity ({selectedVenue?.capacity || 0} seats).
               </p>
             </div>
           </div>
 
           {/* Quantity-Aware Equipment Selector */}
-          <div>
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div className="pt-2">
+            <div className="mb-2.5 flex flex-wrap items-center justify-between gap-2">
               <label className="label mb-0">Required AV / Lab Equipment</label>
-              <span className="text-[11px] text-slate-400">
+              <span className="text-[11px] text-zinc-500">
                 {loadingAvailability
                   ? "Checking live stock for slot..."
                   : selectedEquipmentEntries.length > 0
@@ -427,7 +421,7 @@ export default function NewBooking() {
               </span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
               {equipment.map((eq) => {
                 const qty = form.equipmentQuantities[eq._id] || 0;
                 const slotAvail = availabilityMap[eq._id];
@@ -442,53 +436,53 @@ export default function NewBooking() {
                     onClick={() => {
                       if (!selected && !soldOut) setEquipmentQty(eq, 1);
                     }}
-                    className={`p-3.5 rounded-xl border text-left text-xs transition flex flex-col justify-between gap-3 ${
+                    className={`flex flex-col justify-between gap-3 rounded-xl border p-3.5 text-left text-xs transition ${
                       exceedsSlot
-                        ? "border-rose-400/60 bg-rose-500/10 text-white"
+                        ? "border-rose-500/50 bg-rose-500/10"
                         : selected
-                        ? "border-teal-300/60 bg-teal-400/10 text-white"
+                        ? "border-amber-400/50 bg-amber-500/10"
                         : soldOut
-                        ? "border-white/[0.06] bg-ink-900/40 text-slate-500 opacity-70"
-                        : "border-white/[0.08] bg-ink-900/60 text-slate-400 hover:border-white/20 cursor-pointer"
+                        ? "border-zinc-800 bg-carbon-950/40 opacity-55"
+                        : "cursor-pointer border-zinc-800 bg-carbon-950/70 hover:border-zinc-700"
                     }`}
                   >
                     <div>
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-semibold text-slate-100 leading-snug">
+                        <span className="font-semibold leading-snug text-zinc-100">
                           {eq.name}
                         </span>
                         {selected && (
-                          <span className="shrink-0 rounded-md bg-teal-400/20 px-1.5 py-0.5 text-[10.5px] font-bold text-teal-200">
+                          <span className="shrink-0 rounded-md bg-amber-400/20 px-1.5 py-0.5 font-mono text-[10.5px] font-semibold text-amber-300">
                             ×{qty}
                           </span>
                         )}
                       </div>
-                      <p className="text-[10.5px] text-slate-400 mt-1">
+                      <p className="mt-1 text-[11px] text-zinc-500">
                         {eq.building} ·{" "}
                         <span
                           className={
                             soldOut
-                              ? "text-rose-300 font-semibold"
+                              ? "font-medium text-rose-400"
                               : slotAvail && slotAvail.reserved > 0
-                              ? "text-amber-300 font-semibold"
-                              : "text-teal-300/90"
+                              ? "font-medium text-amber-300"
+                              : "text-emerald-400"
                           }
                         >
                           {available} of {eq.capacity} available
                         </span>
                       </p>
                       {exceedsSlot && (
-                        <p className="text-[10.5px] text-rose-300 font-semibold mt-1">
+                        <p className="mt-1 text-[10.5px] font-semibold text-rose-300">
                           Exceeds slot availability (max {available})
                         </p>
                       )}
                     </div>
 
                     <div
-                      className="flex items-center justify-between pt-2 border-t border-white/[0.06]"
+                      className="flex items-center justify-between border-t border-zinc-800/80 pt-2.5"
                       onClick={(e) => e.stopPropagation()}
                     >
-                      <span className="text-[10.5px] uppercase tracking-wider text-slate-500 font-semibold">
+                      <span className="font-mono text-[10px] font-medium uppercase tracking-wider text-zinc-500">
                         Units
                       </span>
                       <div className="flex items-center gap-1.5">
@@ -497,11 +491,11 @@ export default function NewBooking() {
                           aria-label={`Decrease ${eq.name} quantity`}
                           disabled={qty <= 0}
                           onClick={() => setEquipmentQty(eq, qty - 1)}
-                          className="h-7 w-7 rounded-lg border border-white/10 bg-ink-950/80 flex items-center justify-center text-slate-200 hover:border-white/30 disabled:opacity-35 disabled:cursor-not-allowed transition"
+                          className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-carbon-900 text-zinc-200 transition hover:border-zinc-600 disabled:cursor-not-allowed disabled:opacity-35"
                         >
                           <Minus className="h-3.5 w-3.5" />
                         </button>
-                        <span className="w-7 text-center font-bold text-sm text-white tabular-nums">
+                        <span className="w-7 text-center font-mono text-sm font-semibold text-zinc-100 tabular-nums">
                           {qty}
                         </span>
                         <button
@@ -509,7 +503,7 @@ export default function NewBooking() {
                           aria-label={`Increase ${eq.name} quantity`}
                           disabled={qty >= available}
                           onClick={() => setEquipmentQty(eq, qty + 1)}
-                          className="h-7 w-7 rounded-lg border border-white/10 bg-ink-950/80 flex items-center justify-center text-slate-200 hover:border-teal-300/50 disabled:opacity-35 disabled:cursor-not-allowed transition"
+                          className="flex h-7 w-7 items-center justify-center rounded-md border border-zinc-800 bg-carbon-900 text-zinc-200 transition hover:border-amber-400/50 disabled:cursor-not-allowed disabled:opacity-35"
                         >
                           <Plus className="h-3.5 w-3.5" />
                         </button>
@@ -523,8 +517,8 @@ export default function NewBooking() {
         </div>
 
         {/* Schedule & Day Availability */}
-        <div className="glass p-6 space-y-4">
-          <h3 className="font-bold text-white text-base">3. Date &amp; Time</h3>
+        <div className="glass space-y-4 p-6">
+          <h3 className="text-sm font-semibold text-zinc-100">3. Date &amp; Time</h3>
           <div className="grid gap-4 sm:grid-cols-2">
             <div>
               <label className="label">Start Time</label>
@@ -553,9 +547,9 @@ export default function NewBooking() {
           {selectedVenue && scheduleDayStart && (
             <div className="space-y-2.5">
               {loadingSchedule ? (
-                <p className="text-xs text-slate-500">Checking availability...</p>
+                <p className="text-xs text-zinc-500">Checking availability...</p>
               ) : venueSchedule.length === 0 ? (
-                <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-400/10 px-3 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-400/25">
+                <p className="inline-flex items-center gap-1.5 rounded-full bg-emerald-500/10 px-3 py-1 text-xs font-medium text-emerald-300 ring-1 ring-emerald-500/25">
                   <CheckCircle2 className="h-3.5 w-3.5" />
                   {selectedVenue.name} is free all day on{" "}
                   {scheduleDayStart.toLocaleDateString("en-IN", {
@@ -566,11 +560,11 @@ export default function NewBooking() {
                 </p>
               ) : (
                 <div className="space-y-2">
-                  <p className="flex items-center gap-1.5 text-xs text-slate-400">
-                    <CalendarDays className="h-3.5 w-3.5 text-teal-300" />
+                  <p className="flex items-center gap-1.5 text-xs text-zinc-400">
+                    <CalendarDays className="h-3.5 w-3.5 text-amber-400" />
                     <span>
                       Occupied / held in{" "}
-                      <span className="font-medium text-slate-200">{selectedVenue.name}</span> on{" "}
+                      <span className="font-medium text-zinc-200">{selectedVenue.name}</span> on{" "}
                       {scheduleDayStart.toLocaleDateString("en-IN", {
                         weekday: "short",
                         day: "numeric",
@@ -591,8 +585,8 @@ export default function NewBooking() {
                           title={`Click to set start time to ${fmtTime(b.bufferEndTime)}`}
                           className={`inline-flex items-center gap-2 rounded-full border px-3 py-1.5 text-xs transition ${
                             isClashing
-                              ? "border-rose-400/50 bg-rose-500/15 text-rose-100"
-                              : "border-white/10 bg-ink-900/80 text-slate-200 hover:border-teal-300/40"
+                              ? "border-rose-500/40 bg-rose-500/15 text-rose-200"
+                              : "border-zinc-800 bg-carbon-950 text-zinc-200 hover:border-zinc-600"
                           }`}
                         >
                           <span
@@ -600,14 +594,14 @@ export default function NewBooking() {
                               isClashing
                                 ? "bg-rose-400"
                                 : isConfirmed
-                                ? "bg-teal-300"
-                                : "bg-amber-300"
+                                ? "bg-emerald-400"
+                                : "bg-amber-400"
                             }`}
                           />
-                          <span className="font-semibold text-white">
+                          <span className="font-mono font-semibold text-zinc-100">
                             {fmtTime(b.startTime)} – {fmtTime(b.bufferEndTime)}
                           </span>
-                          <span className="text-slate-400">· {b.title}</span>
+                          <span className="text-zinc-400">· {b.title}</span>
                           {!isConfirmed && (
                             <span className="text-[10.5px] font-medium text-amber-300">
                               (Pending)
@@ -621,18 +615,22 @@ export default function NewBooking() {
               )}
 
               {liveVenueConflict && (
-                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-400/35 bg-rose-500/10 px-3.5 py-2.5 text-xs">
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-rose-500/30 bg-rose-500/10 px-3.5 py-2.5 text-xs">
                   <span className="text-rose-200">
                     {liveVenueConflict.status === "APPROVED_OPEN" ? (
                       <>
                         Confirmed for{" "}
-                        <span className="font-semibold text-white">{liveVenueConflict.title}</span>{" "}
+                        <span className="font-semibold text-zinc-100">
+                          {liveVenueConflict.title}
+                        </span>{" "}
                         until {fmtTime(liveVenueConflict.bufferEndTime)}.
                       </>
                     ) : (
                       <>
                         Provisionally held by{" "}
-                        <span className="font-semibold text-white">{liveVenueConflict.title}</span>{" "}
+                        <span className="font-semibold text-zinc-100">
+                          {liveVenueConflict.title}
+                        </span>{" "}
                         (pending approval) until {fmtTime(liveVenueConflict.bufferEndTime)} — if
                         rejected, this slot will reopen.
                       </>
@@ -641,7 +639,7 @@ export default function NewBooking() {
                   <button
                     type="button"
                     onClick={() => snapStartTo(liveVenueConflict.bufferEndTime)}
-                    className="btn btn-sm bg-teal-400/20 text-teal-200 border border-teal-300/40 hover:bg-teal-400/30 text-[11px]"
+                    className="btn btn-primary btn-sm text-[11px]"
                   >
                     Use {fmtTime(liveVenueConflict.bufferEndTime)}
                   </button>
@@ -650,12 +648,11 @@ export default function NewBooking() {
             </div>
           )}
 
-          {/* Concise turnaround note */}
-          <p className="flex items-center gap-2 text-xs text-slate-400">
-            <Clock className="h-3.5 w-3.5 shrink-0 text-teal-300" />
+          <p className="flex items-center gap-2 text-xs text-zinc-400">
+            <Clock className="h-3.5 w-3.5 shrink-0 text-amber-400" />
             <span>
-              Includes a {form.bufferMinutes}-min setup/cleanup gap — reserved until{" "}
-              <span className="font-semibold text-slate-200">
+              Includes a {form.bufferMinutes}-min turnaround gap — reserved until{" "}
+              <span className="font-medium text-zinc-200">
                 {bufferEndDate ? fmtDateTime(bufferEndDate) : "—"}
               </span>
               .
@@ -664,19 +661,11 @@ export default function NewBooking() {
         </div>
 
         {/* Submit Bar */}
-        <div className="flex items-center justify-end gap-3 pt-2">
-          <button
-            type="button"
-            onClick={() => navigate(-1)}
-            className="btn btn-ghost"
-          >
+        <div className="flex items-center justify-end gap-2.5 pt-2">
+          <button type="button" onClick={() => navigate(-1)} className="btn btn-ghost">
             Cancel
           </button>
-          <button
-            type="submit"
-            disabled={submitting || loading}
-            className="btn btn-primary px-6"
-          >
+          <button type="submit" disabled={submitting || loading} className="btn btn-primary px-6">
             {submitting ? (
               <Spinner />
             ) : (
