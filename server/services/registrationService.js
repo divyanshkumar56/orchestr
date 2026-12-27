@@ -99,6 +99,14 @@ async function cancelRegistrationAndPromote(registrationId, studentId) {
       throw httpError(400, `Cannot cancel registration in status: ${reg.status}`);
     }
 
+    const eventDoc = await EventBooking.findById(reg.eventId).select("status").session(session);
+    if (!eventDoc || eventDoc.status !== "APPROVED_OPEN") {
+      throw httpError(
+        400,
+        `Cannot cancel registration once the event is ${eventDoc ? eventDoc.status : "closed"}`
+      );
+    }
+
     const wasConfirmed = reg.status === "CONFIRMED";
     reg.status = "CANCELLED";
     reg.qrToken = null;

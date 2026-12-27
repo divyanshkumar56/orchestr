@@ -54,6 +54,10 @@ async function createEventBooking(req, res, next) {
       throw httpError(400, "Cannot book a venue for a time in the past");
     }
 
+    if (!Number.isFinite(buffer) || buffer < 0 || buffer > 120) {
+      throw httpError(400, "bufferMinutes must be a number between 0 and 120");
+    }
+
     const bufferEnd = new Date(end.getTime() + buffer * 60 * 1000);
 
     const booking = await runInTransaction(async (session) => {
@@ -392,6 +396,13 @@ async function completeEvent(req, res, next) {
       );
     }
 
+    const waitlistResult = await Registration.updateMany(
+      { eventId: booking._id, status: "WAITLISTED" },
+      { $set: { status: "CANCELLED", qrToken: null, cancelledAt: new Date() } }
+    );
+    const waitlistCancelledCount =
+      waitlistResult.modifiedCount ?? waitlistResult.nModified ?? 0;
+
     const prevStatus = booking.status;
     booking.status = "COMPLETED";
     await booking.save();
@@ -404,10 +415,10 @@ async function completeEvent(req, res, next) {
       targetId: booking._id,
       previousStatus: prevStatus,
       newStatus: "COMPLETED",
-      metadata: { noShowCount: unscanned.length },
+      metadata: { noShowCount: unscanned.length, waitlistCancelledCount },
     });
 
-    return res.json({ booking, noShowCount: unscanned.length });
+    return res.json({ booking, noShowCount: unscanned.length, waitlistCancelledCount });
   } catch (err) {
     next(err);
   }

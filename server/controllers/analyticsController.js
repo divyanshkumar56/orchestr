@@ -50,7 +50,12 @@ async function getOperationalAnalytics(req, res, next) {
           promotedFromWaitlistCount: 1,
           attendanceRatePct: {
             $cond: [
-              { $gt: [{ $add: ["$checkedInCount", "$noShowCount"] }, 0] },
+              {
+                $gt: [
+                  { $add: ["$checkedInCount", "$confirmedUnscannedCount", "$noShowCount"] },
+                  0,
+                ],
+              },
               {
                 $round: [
                   {
@@ -58,7 +63,13 @@ async function getOperationalAnalytics(req, res, next) {
                       {
                         $divide: [
                           "$checkedInCount",
-                          { $add: ["$checkedInCount", "$noShowCount"] },
+                          {
+                            $add: [
+                              "$checkedInCount",
+                              "$confirmedUnscannedCount",
+                              "$noShowCount",
+                            ],
+                          },
                         ],
                       },
                       100,
@@ -72,7 +83,12 @@ async function getOperationalAnalytics(req, res, next) {
           },
           noShowRatePct: {
             $cond: [
-              { $gt: [{ $add: ["$checkedInCount", "$noShowCount"] }, 0] },
+              {
+                $gt: [
+                  { $add: ["$checkedInCount", "$confirmedUnscannedCount", "$noShowCount"] },
+                  0,
+                ],
+              },
               {
                 $round: [
                   {
@@ -80,7 +96,13 @@ async function getOperationalAnalytics(req, res, next) {
                       {
                         $divide: [
                           "$noShowCount",
-                          { $add: ["$checkedInCount", "$noShowCount"] },
+                          {
+                            $add: [
+                              "$checkedInCount",
+                              "$confirmedUnscannedCount",
+                              "$noShowCount",
+                            ],
+                          },
                         ],
                       },
                       100,

@@ -200,6 +200,11 @@ export default function NewBooking() {
   }
 
   useEffect(() => {
+    setConflictError(null);
+    setConflictNextStart(null);
+  }, [form.venueId, form.startTime, form.endTime, form.bufferMinutes]);
+
+  useEffect(() => {
     if (!validRange) {
       setAvailabilityMap({});
       return;
