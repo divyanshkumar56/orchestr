@@ -11,6 +11,7 @@ import {
   Download,
   Search,
   X,
+  Lock,
 } from "lucide-react";
 import { useToast } from "../../context/ToastContext";
 import api, { errMsg } from "../../api/client";
@@ -155,6 +156,8 @@ export default function DoorScanner() {
 
   const checkedInCount = attendees.filter((a) => a.status === "CHECKED_IN").length;
   const confirmedCount = attendees.filter((a) => a.status === "CONFIRMED").length;
+  const noShowCount = attendees.filter((a) => a.status === "NO_SHOW").length;
+  const isClosed = Boolean(event && event.status !== "APPROVED_OPEN");
   const normalizedQuery = searchQuery.trim().toLowerCase();
   const filteredAttendees = normalizedQuery
     ? attendees.filter((a) => {
@@ -221,11 +224,13 @@ export default function DoorScanner() {
       </div>
 
       <PageHeader
-        eyebrow="Check-In"
-        title="Door QR Check-In"
+        eyebrow={isClosed ? "Attendance" : "Check-In"}
+        title={isClosed ? "Final Attendance Roster" : "Door QR Check-In"}
         subtitle={
           event
-            ? `Scanning entrance for "${event.title}" (${event.clubName}) at ${event.venueId?.name || "Campus Venue"}.`
+            ? isClosed
+              ? `Read-only attendance record for "${event.title}" (${event.clubName}) at ${event.venueId?.name || "Campus Venue"}.`
+              : `Scanning entrance for "${event.title}" (${event.clubName}) at ${event.venueId?.name || "Campus Venue"}.`
             : "Door entrance scanner"
         }
       />
@@ -236,107 +241,123 @@ export default function DoorScanner() {
         <div className="grid gap-7 lg:grid-cols-2">
           {/* Left Column */}
           <div className="space-y-6">
-            <div className="glass p-6">
-              <div className="mb-4 flex items-center justify-between">
-                <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
-                  <ScanLine className="h-4 w-4 text-amber-400" /> Door Entrance Terminal
-                </h3>
-                <button
-                  onClick={() => setScanning(!scanning)}
-                  className={`btn btn-sm ${scanning ? "btn-danger" : "btn-primary"}`}
-                >
-                  <Camera className="h-3.5 w-3.5" />
-                  {scanning ? "Stop Camera" : "Start Camera"}
-                </button>
-              </div>
-
-              {scanning && (
-                <div className="mb-6 rounded-xl border border-zinc-800 bg-carbon-950 p-4">
-                  <div id="qr-reader" className="w-full" />
+            {isClosed ? (
+              <div className="glass p-6">
+                <div className="mb-3 flex items-center justify-between gap-2">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+                    <Lock className="h-4 w-4 text-zinc-400" /> Check-In Closed
+                  </h3>
+                  <StatusBadge status={event.status} />
                 </div>
-              )}
-
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  handleVerifyToken(manualToken);
-                }}
-                className="space-y-3"
-              >
-                <label className="label flex items-center gap-1.5">
-                  <Keyboard className="h-3.5 w-3.5 text-zinc-500" />
-                  Manual QR Token Verification
-                </label>
-                <div className="flex gap-2">
-                  <input
-                    type="text"
-                    className="input font-mono text-xs"
-                    placeholder="Paste QR token or scan..."
-                    value={manualToken}
-                    onChange={(e) => setManualToken(e.target.value)}
-                  />
+                <p className="text-xs leading-relaxed text-zinc-400">
+                  Door QR scanning and manual overrides are locked because this event is no longer
+                  open. You can still search the final attendee list and export the Duty Leave
+                  attendance CSV on the right.
+                </p>
+              </div>
+            ) : (
+              <div className="glass p-6">
+                <div className="mb-4 flex items-center justify-between">
+                  <h3 className="flex items-center gap-2 text-sm font-semibold text-zinc-100">
+                    <ScanLine className="h-4 w-4 text-amber-400" /> Door Entrance Terminal
+                  </h3>
                   <button
-                    type="submit"
-                    disabled={!manualToken.trim() || processing}
-                    className="btn btn-primary shrink-0 px-5"
+                    onClick={() => setScanning(!scanning)}
+                    className={`btn btn-sm ${scanning ? "btn-danger" : "btn-primary"}`}
                   >
-                    {processing ? <Spinner /> : "Verify"}
+                    <Camera className="h-3.5 w-3.5" />
+                    {scanning ? "Stop Camera" : "Start Camera"}
                   </button>
                 </div>
-              </form>
 
-              {lastScanResult && (
-                <div
-                  className={`mt-6 animate-fade-up rounded-xl border p-4 text-sm ${
-                    lastScanResult.success
-                      ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
-                      : "border-rose-500/35 bg-rose-500/10 text-rose-200"
-                  }`}
+                {scanning && (
+                  <div className="mb-6 rounded-xl border border-zinc-800 bg-carbon-950 p-4">
+                    <div id="qr-reader" className="w-full" />
+                  </div>
+                )}
+
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    handleVerifyToken(manualToken);
+                  }}
+                  className="space-y-3"
                 >
-                  <div className="flex items-start gap-3">
-                    {lastScanResult.success ? (
-                      <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
-                    ) : (
-                      <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
-                    )}
-                    <div>
-                      <h4 className="text-sm font-bold text-zinc-100">
-                        {lastScanResult.success
-                          ? lastScanResult.isManual
-                            ? "Manual Override Verified"
-                            : "Check-In Verified"
-                          : lastScanResult.isDuplicate
-                          ? "Duplicate Scan Blocked"
-                          : "Verification Failed"}
-                      </h4>
-                      <p className="mt-0.5 text-xs">{lastScanResult.message}</p>
+                  <label className="label flex items-center gap-1.5">
+                    <Keyboard className="h-3.5 w-3.5 text-zinc-500" />
+                    Manual QR Token Verification
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      className="input font-mono text-xs"
+                      placeholder="Paste QR token or scan..."
+                      value={manualToken}
+                      onChange={(e) => setManualToken(e.target.value)}
+                    />
+                    <button
+                      type="submit"
+                      disabled={!manualToken.trim() || processing}
+                      className="btn btn-primary shrink-0 px-5"
+                    >
+                      {processing ? <Spinner /> : "Verify"}
+                    </button>
+                  </div>
+                </form>
 
-                      {lastScanResult.student && (
-                        <div className="mt-3 space-y-1 rounded-lg border border-zinc-800 bg-carbon-950 p-3 text-xs text-zinc-300">
-                          <p>
-                            <span className="text-zinc-500">Student:</span>{" "}
-                            <span className="font-semibold text-zinc-100">
-                              {lastScanResult.student.name}
-                            </span>{" "}
-                            ({lastScanResult.student.email})
-                          </p>
-                          <p>
-                            <span className="text-zinc-500">Department:</span>{" "}
-                            {lastScanResult.student.department}
-                          </p>
-                          {lastScanResult.checkedInAt && (
-                            <p>
-                              <span className="text-zinc-500">Checked In:</span>{" "}
-                              {fmtDateTime(lastScanResult.checkedInAt)}
-                            </p>
-                          )}
-                        </div>
+                {lastScanResult && (
+                  <div
+                    className={`mt-6 animate-fade-up rounded-xl border p-4 text-sm ${
+                      lastScanResult.success
+                        ? "border-emerald-500/30 bg-emerald-500/10 text-emerald-200"
+                        : "border-rose-500/35 bg-rose-500/10 text-rose-200"
+                    }`}
+                  >
+                    <div className="flex items-start gap-3">
+                      {lastScanResult.success ? (
+                        <CheckCircle2 className="mt-0.5 h-5 w-5 shrink-0 text-emerald-400" />
+                      ) : (
+                        <XCircle className="mt-0.5 h-5 w-5 shrink-0 text-rose-400" />
                       )}
+                      <div>
+                        <h4 className="text-sm font-bold text-zinc-100">
+                          {lastScanResult.success
+                            ? lastScanResult.isManual
+                              ? "Manual Override Verified"
+                              : "Check-In Verified"
+                            : lastScanResult.isDuplicate
+                            ? "Duplicate Scan Blocked"
+                            : "Verification Failed"}
+                        </h4>
+                        <p className="mt-0.5 text-xs">{lastScanResult.message}</p>
+
+                        {lastScanResult.student && (
+                          <div className="mt-3 space-y-1 rounded-lg border border-zinc-800 bg-carbon-950 p-3 text-xs text-zinc-300">
+                            <p>
+                              <span className="text-zinc-500">Student:</span>{" "}
+                              <span className="font-semibold text-zinc-100">
+                                {lastScanResult.student.name}
+                              </span>{" "}
+                              ({lastScanResult.student.email})
+                            </p>
+                            <p>
+                              <span className="text-zinc-500">Department:</span>{" "}
+                              {lastScanResult.student.department}
+                            </p>
+                            {lastScanResult.checkedInAt && (
+                              <p>
+                                <span className="text-zinc-500">Checked In:</span>{" "}
+                                {fmtDateTime(lastScanResult.checkedInAt)}
+                              </p>
+                            )}
+                          </div>
+                        )}
+                      </div>
                     </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
 
             <div className="sym-grid grid-cols-2">
               <div className="bg-carbon-900 p-5 text-center">
@@ -347,21 +368,33 @@ export default function DoorScanner() {
                 <p className="mt-1 text-[11px] text-zinc-500">Verified entries</p>
               </div>
 
-              <div className="bg-carbon-900 p-5 text-center">
-                <span className="text-xs font-medium text-zinc-400">Pending Arrival</span>
-                <p className="mt-2 font-display text-3xl font-bold text-amber-300 tabular-nums">
-                  {confirmedCount}
-                </p>
-                <p className="mt-1 text-[11px] text-zinc-500">Unscanned tickets</p>
-              </div>
+              {isClosed ? (
+                <div className="bg-carbon-900 p-5 text-center">
+                  <span className="text-xs font-medium text-zinc-400">No-Shows</span>
+                  <p className="mt-2 font-display text-3xl font-bold text-rose-400 tabular-nums">
+                    {noShowCount}
+                  </p>
+                  <p className="mt-1 text-[11px] text-zinc-500">Unscanned on close</p>
+                </div>
+              ) : (
+                <div className="bg-carbon-900 p-5 text-center">
+                  <span className="text-xs font-medium text-zinc-400">Pending Arrival</span>
+                  <p className="mt-2 font-display text-3xl font-bold text-amber-300 tabular-nums">
+                    {confirmedCount}
+                  </p>
+                  <p className="mt-1 text-[11px] text-zinc-500">Unscanned tickets</p>
+                </div>
+              )}
             </div>
           </div>
 
-          {/* Right Column: Live Attendee Roster */}
+          {/* Right Column: Attendee Roster */}
           <div className="glass flex h-[580px] flex-col p-6">
             <div className="mb-3 flex flex-wrap items-center justify-between gap-3 border-b border-zinc-800 pb-4">
               <div>
-                <h3 className="text-sm font-semibold text-zinc-100">Live Attendee Roster</h3>
+                <h3 className="text-sm font-semibold text-zinc-100">
+                  {isClosed ? "Final Attendee Roster" : "Live Attendee Roster"}
+                </h3>
                 <p className="mt-0.5 text-xs text-zinc-400">
                   {attendees.length} total {attendees.length === 1 ? "registration" : "registrations"} ·{" "}
                   <span className="font-mono font-semibold text-emerald-400">

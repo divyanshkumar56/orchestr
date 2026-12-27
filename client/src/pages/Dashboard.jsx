@@ -59,7 +59,11 @@ export default function Dashboard() {
           const myEventsRes = await api.get("/bookings?scope=mine");
           if (!isMounted) return;
           const mine = myEventsRes.data.bookings || [];
-          setRecentBookings(mine.slice(0, 4));
+          const sortedMine = [...mine].sort(
+            (a, b) =>
+              new Date(b.createdAt || b.startTime) - new Date(a.createdAt || a.startTime)
+          );
+          setRecentBookings(sortedMine.slice(0, 4));
           setStats({
             myEvents: mine.length,
             pendingApproval: mine.filter((b) =>
@@ -77,7 +81,11 @@ export default function Dashboard() {
           ]);
           if (!isMounted) return;
           const bookings = inchargeRes.data.bookings || [];
-          setRecentBookings(bookings.slice(0, 4));
+          const sortedBookings = [...bookings].sort(
+            (a, b) =>
+              new Date(b.createdAt || b.startTime) - new Date(a.createdAt || a.startTime)
+          );
+          setRecentBookings(sortedBookings.slice(0, 4));
           setStats({
             pendingIncharge: bookings.filter((b) => b.status === "PENDING_INCHARGE").length,
             venuesManaged: (resourcesRes.data.resources || []).filter(
@@ -94,7 +102,11 @@ export default function Dashboard() {
           ]);
           if (!isMounted) return;
           const all = bookingsRes.data.bookings || [];
-          setRecentBookings(all.slice(0, 4));
+          const sortedAll = [...all].sort(
+            (a, b) =>
+              new Date(b.createdAt || b.startTime) - new Date(a.createdAt || a.startTime)
+          );
+          setRecentBookings(sortedAll.slice(0, 4));
           const pendingDean = all.filter((b) => b.status === "PENDING_OSA_DEAN").length;
           const activeHolds = all.filter((b) =>
             ["PENDING_INCHARGE", "PENDING_OSA_DEAN", "APPROVED_OPEN"].includes(b.status)
@@ -488,6 +500,11 @@ export default function Dashboard() {
                       {user.role === "organizer" && b.status === "APPROVED_OPEN" && (
                         <Link to={`/my-events/${b._id}/scanner`} className="btn btn-primary btn-sm">
                           Door Scanner
+                        </Link>
+                      )}
+                      {user.role === "organizer" && b.status === "COMPLETED" && (
+                        <Link to={`/my-events/${b._id}/scanner`} className="btn btn-ghost btn-sm">
+                          Attendance Roster
                         </Link>
                       )}
                       {["incharge", "osa_dean", "admin"].includes(user.role) && (() => {

@@ -8,6 +8,7 @@ import {
   XCircle,
   Trash2,
   RotateCcw,
+  Users,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -129,6 +130,7 @@ export default function MyEvents() {
               b.status
             );
             const isOpen = b.status === "APPROVED_OPEN";
+            const isCompleted = b.status === "COMPLETED";
             const canRebook = ["REJECTED", "CANCELLED"].includes(b.status);
             const isBusy = actionBusyId === b._id;
 
@@ -153,6 +155,15 @@ export default function MyEvents() {
                         className="btn btn-primary btn-sm"
                       >
                         <ScanLine className="h-3.5 w-3.5" /> Door Scanner
+                      </Link>
+                    )}
+
+                    {isCompleted && (
+                      <Link
+                        to={`/my-events/${b._id}/scanner`}
+                        className="btn btn-ghost btn-sm"
+                      >
+                        <Users className="h-3.5 w-3.5" /> Attendance Roster
                       </Link>
                     )}
 
