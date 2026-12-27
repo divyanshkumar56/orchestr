@@ -80,7 +80,7 @@ export default function ApprovalQueue() {
     setActionType(type);
     setRemarks(
       type === "approve"
-        ? isIncharge
+        ? booking.status === "PENDING_INCHARGE"
           ? "Venue verified and available. Approved for Dean review."
           : "Final venue lock approved by Dean. Event open for student registration."
         : ""
@@ -119,7 +119,11 @@ export default function ApprovalQueue() {
     }
   }
 
-  const pendingCount = bookings.filter((b) => {
+  const sortedBookings = [...bookings].sort(
+    (a, b) => new Date(b.createdAt || b.startTime) - new Date(a.createdAt || a.startTime)
+  );
+
+  const isPendingForMe = (b) => {
     if (isIncharge) {
       return (
         b.status === "PENDING_INCHARGE" &&
@@ -128,19 +132,18 @@ export default function ApprovalQueue() {
     }
     if (isDean) return b.status === "PENDING_OSA_DEAN";
     return ["PENDING_INCHARGE", "PENDING_OSA_DEAN"].includes(b.status);
-  }).length;
+  };
 
-  const filteredBookings = bookings.filter((b) => {
-    if (activeTab === "pending") {
-      if (isIncharge) {
-        return (
-          b.status === "PENDING_INCHARGE" &&
-          (isAdmin || b.venueId?.inchargeId === user._id || b.venueId?.inchargeId?._id === user._id)
-        );
-      }
-      if (isDean) return b.status === "PENDING_OSA_DEAN";
-      return ["PENDING_INCHARGE", "PENDING_OSA_DEAN"].includes(b.status);
-    }
+  const pendingCount = sortedBookings.filter(isPendingForMe).length;
+  const activeHoldsCount = sortedBookings.filter((b) =>
+    ["PENDING_INCHARGE", "PENDING_OSA_DEAN", "APPROVED_OPEN"].includes(b.status)
+  ).length;
+  const historyCount = sortedBookings.filter((b) =>
+    ["COMPLETED", "REJECTED", "CANCELLED"].includes(b.status)
+  ).length;
+
+  const filteredBookings = sortedBookings.filter((b) => {
+    if (activeTab === "pending") return isPendingForMe(b);
     if (activeTab === "active_holds") {
       return ["PENDING_INCHARGE", "PENDING_OSA_DEAN", "APPROVED_OPEN"].includes(b.status);
     }
@@ -159,8 +162,8 @@ export default function ApprovalQueue() {
       <div className="mb-6 inline-flex flex-wrap items-center gap-1 rounded-xl border border-zinc-800 bg-carbon-900 p-1 shadow-card">
         {[
           { key: "pending", label: `Pending My Action (${pendingCount})` },
-          { key: "active_holds", label: "All Active Holds" },
-          { key: "history", label: "Past / History" },
+          { key: "active_holds", label: `All Active Holds (${activeHoldsCount})` },
+          { key: "history", label: `Past / History (${historyCount})` },
         ].map((t) => (
           <button
             key={t.key}

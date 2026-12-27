@@ -36,6 +36,7 @@ export default function MyEvents() {
 
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
+  const [activeTab, setActiveTab] = useState("all");
   const [actionBusyId, setActionBusyId] = useState(null);
 
   async function loadMyEvents() {
@@ -97,6 +98,19 @@ export default function MyEvents() {
     }
   }
 
+  const sortedBookings = [...bookings].sort(
+    (a, b) => new Date(b.createdAt || b.startTime) - new Date(a.createdAt || a.startTime)
+  );
+  const isActiveStatus = (status) =>
+    ["PENDING_INCHARGE", "PENDING_OSA_DEAN", "APPROVED_OPEN"].includes(status);
+  const activeCount = sortedBookings.filter((b) => isActiveStatus(b.status)).length;
+  const pastCount = sortedBookings.length - activeCount;
+  const filteredBookings = sortedBookings.filter((b) => {
+    if (activeTab === "active") return isActiveStatus(b.status);
+    if (activeTab === "past") return !isActiveStatus(b.status);
+    return true;
+  });
+
   return (
     <div>
       <PageHeader
@@ -109,6 +123,29 @@ export default function MyEvents() {
           </Link>
         }
       />
+
+      {!loading && bookings.length > 0 && (
+        <div className="mb-6 inline-flex flex-wrap items-center gap-1 rounded-xl border border-zinc-800 bg-carbon-900 p-1 shadow-card">
+          {[
+            { key: "all", label: `All (${sortedBookings.length})` },
+            { key: "active", label: `Active (${activeCount})` },
+            { key: "past", label: `Past / Closed (${pastCount})` },
+          ].map((t) => (
+            <button
+              key={t.key}
+              type="button"
+              onClick={() => setActiveTab(t.key)}
+              className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+                activeTab === t.key
+                  ? "bg-zinc-100 font-semibold text-zinc-950"
+                  : "text-zinc-400 hover:bg-carbon-800 hover:text-zinc-100"
+              }`}
+            >
+              {t.label}
+            </button>
+          ))}
+        </div>
+      )}
 
       {loading ? (
         <LoadingGrid count={4} />
@@ -123,9 +160,19 @@ export default function MyEvents() {
             </Link>
           }
         />
+      ) : filteredBookings.length === 0 ? (
+        <EmptyState
+          icon={CalendarCheck}
+          title={activeTab === "active" ? "No active events" : "No past or closed events"}
+          message={
+            activeTab === "active"
+              ? "You have no pending or open venue holds right now."
+              : "Completed, rejected, and cancelled events will appear here."
+          }
+        />
       ) : (
         <div className="space-y-5">
-          {bookings.map((b) => {
+          {filteredBookings.map((b) => {
             const isHoldActive = ["PENDING_INCHARGE", "PENDING_OSA_DEAN", "APPROVED_OPEN"].includes(
               b.status
             );
