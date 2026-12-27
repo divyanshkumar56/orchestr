@@ -307,6 +307,18 @@ export default function ApprovalQueue() {
                     </span>
                   </div>
                 )}
+
+                {b.rejectionReason && ["REJECTED", "CANCELLED"].includes(b.status) && (
+                  <div className="mt-3 flex items-center gap-2 text-xs text-zinc-400">
+                    <XCircle className="h-3.5 w-3.5 shrink-0 text-rose-400" />
+                    <span>
+                      <span className="font-medium text-zinc-200">
+                        {b.status === "REJECTED" ? "Rejection reason:" : "Cancellation reason:"}
+                      </span>{" "}
+                      {b.rejectionReason}
+                    </span>
+                  </div>
+                )}
               </div>
             );
           })}

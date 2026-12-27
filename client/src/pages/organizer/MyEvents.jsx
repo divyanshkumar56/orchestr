@@ -7,6 +7,7 @@ import {
   CheckCircle2,
   XCircle,
   Trash2,
+  RotateCcw,
 } from "lucide-react";
 import { useAuth } from "../../context/AuthContext";
 import { useToast } from "../../context/ToastContext";
@@ -20,7 +21,13 @@ import {
   LoadingGrid,
   ConfirmButton,
 } from "../../components/ui";
-import { fmtDateTime, fmtRange, fmtEquipmentList } from "../../utils/format";
+import {
+  fmtDateTime,
+  fmtRange,
+  fmtEquipmentList,
+  getBookingEquipment,
+  idOf,
+} from "../../utils/format";
 
 export default function MyEvents() {
   const { user } = useAuth();
@@ -122,6 +129,7 @@ export default function MyEvents() {
               b.status
             );
             const isOpen = b.status === "APPROVED_OPEN";
+            const canRebook = ["REJECTED", "CANCELLED"].includes(b.status);
             const isBusy = actionBusyId === b._id;
 
             return (
@@ -157,6 +165,31 @@ export default function MyEvents() {
                       >
                         <CheckCircle2 className="h-3.5 w-3.5" /> Close Event
                       </ConfirmButton>
+                    )}
+
+                    {canRebook && (
+                      <Link
+                        to="/book"
+                        state={{
+                          rebook: {
+                            title: b.title,
+                            clubName: b.clubName,
+                            description: b.description || "",
+                            requestedSeats: b.requestedSeats,
+                            venueId: idOf(b.venueId),
+                            venueName: b.venueId?.name || "",
+                            startTime: b.startTime,
+                            endTime: b.endTime,
+                            bufferMinutes: b.bufferMinutes ?? 15,
+                            equipment: getBookingEquipment(b),
+                            rejectionReason: b.rejectionReason || "",
+                            previousStatus: b.status,
+                          },
+                        }}
+                        className="btn btn-primary btn-sm"
+                      >
+                        <RotateCcw className="h-3.5 w-3.5" /> Pick Another Slot
+                      </Link>
                     )}
 
                     {isHoldActive && (

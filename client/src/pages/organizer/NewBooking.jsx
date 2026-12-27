@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useLocation, useNavigate } from "react-router-dom";
 import {
   CalendarPlus,
   Building2,
@@ -9,6 +9,7 @@ import {
   Plus,
   CheckCircle2,
   CalendarDays,
+  RotateCcw,
 } from "lucide-react";
 import { useToast } from "../../context/ToastContext";
 import api, { errMsg } from "../../api/client";
@@ -18,6 +19,8 @@ import { toLocalInput, fmtDateTime, fmtTime } from "../../utils/format";
 export default function NewBooking() {
   const toast = useToast();
   const navigate = useNavigate();
+  const location = useLocation();
+  const rebook = location.state?.rebook || null;
 
   const [venues, setVenues] = useState([]);
   const [equipment, setEquipment] = useState([]);
@@ -35,16 +38,35 @@ export default function NewBooking() {
   defaultStart.setHours(14, 0, 0, 0);
   const defaultEnd = new Date(defaultStart.getTime() + 2 * 60 * 60 * 1000);
 
+  const rebookStart = rebook?.startTime ? new Date(rebook.startTime) : null;
+  const rebookEnd = rebook?.endTime ? new Date(rebook.endTime) : null;
+  const useRebookDates =
+    rebookStart &&
+    rebookEnd &&
+    !Number.isNaN(rebookStart.getTime()) &&
+    !Number.isNaN(rebookEnd.getTime()) &&
+    rebookStart.getTime() > Date.now() &&
+    rebookEnd > rebookStart;
+
+  const initialEquipQuantities = {};
+  if (Array.isArray(rebook?.equipment)) {
+    rebook.equipment.forEach((item) => {
+      if (item._id && item.quantity > 0) {
+        initialEquipQuantities[item._id] = Number(item.quantity);
+      }
+    });
+  }
+
   const [form, setForm] = useState({
-    title: "",
-    clubName: "Developer Student Club",
-    description: "",
-    venueId: "",
-    equipmentQuantities: {},
-    startTime: toLocalInput(defaultStart),
-    endTime: toLocalInput(defaultEnd),
-    requestedSeats: 50,
-    bufferMinutes: 15,
+    title: rebook?.title || "",
+    clubName: rebook?.clubName || "Developer Student Club",
+    description: rebook?.description || "",
+    venueId: rebook?.venueId || "",
+    equipmentQuantities: initialEquipQuantities,
+    startTime: toLocalInput(useRebookDates ? rebookStart : defaultStart),
+    endTime: toLocalInput(useRebookDates ? rebookEnd : defaultEnd),
+    requestedSeats: Number(rebook?.requestedSeats) || 50,
+    bufferMinutes: Number(rebook?.bufferMinutes ?? 15),
   });
 
   useEffect(() => {
@@ -56,14 +78,27 @@ export default function NewBooking() {
           api.get("/resources?type=equipment"),
         ]);
         const venueList = vRes.data.resources || [];
+        const equipList = eRes.data.resources || [];
         setVenues(venueList);
-        setEquipment(eRes.data.resources || []);
+        setEquipment(equipList);
         if (venueList.length > 0) {
-          setForm((f) => ({
-            ...f,
-            venueId: venueList[0]._id,
-            requestedSeats: Math.min(f.requestedSeats, venueList[0].capacity),
-          }));
+          setForm((f) => {
+            const matchedVenue = venueList.find((v) => v._id === f.venueId);
+            const chosenVenue = matchedVenue || venueList[0];
+            const equipCaps = new Map(equipList.map((eq) => [eq._id, eq.capacity]));
+            const cleanedQuantities = {};
+            Object.entries(f.equipmentQuantities || {}).forEach(([id, qty]) => {
+              if (equipCaps.has(id) && qty > 0) {
+                cleanedQuantities[id] = Math.min(qty, equipCaps.get(id));
+              }
+            });
+            return {
+              ...f,
+              venueId: chosenVenue._id,
+              requestedSeats: Math.min(f.requestedSeats, chosenVenue.capacity),
+              equipmentQuantities: cleanedQuantities,
+            };
+          });
         }
       } catch (err) {
         toast.error(errMsg(err));
@@ -292,6 +327,26 @@ export default function NewBooking() {
         title="Book Venue & Equipment"
         subtitle="Request campus spaces and exact equipment quantities for your club's upcoming event."
       />
+
+      {rebook && (
+        <div className="mb-6 flex items-start gap-3 rounded-xl border border-zinc-800 bg-carbon-900 p-4 text-xs">
+          <RotateCcw className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" />
+          <div className="min-w-0">
+            <p className="font-semibold text-zinc-100">
+              Rebooking &ldquo;{rebook.title}&rdquo; — event details pre-filled
+            </p>
+            <p className="mt-0.5 text-zinc-400">
+              Pick an alternate venue or time slot below and resubmit for review.
+            </p>
+            {rebook.rejectionReason && (
+              <p className="mt-1.5 text-rose-300">
+                <span className="font-medium text-zinc-300">Previous reason:</span>{" "}
+                {rebook.rejectionReason}
+              </p>
+            )}
+          </div>
+        </div>
+      )}
 
       {conflictError && (
         <div className="mb-6 flex items-start gap-3 rounded-xl border border-rose-500/30 bg-rose-500/10 p-4 text-rose-200">
