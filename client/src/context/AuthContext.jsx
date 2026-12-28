@@ -5,6 +5,7 @@ const AuthContext = createContext(null);
 
 function readStoredUser() {
   try {
+    if (!localStorage.getItem(TOKEN_KEY)) return null;
     return JSON.parse(localStorage.getItem(USER_KEY));
   } catch {
     return null;

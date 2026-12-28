@@ -163,7 +163,7 @@ async function createEventBooking(req, res, next) {
       return created;
     });
 
-    auditBus.emit("log", {
+    await auditBus.log({
       actorId: req.user._id,
       actorRole: req.user.role,
       action: "BOOKING_SUBMITTED_PROVISIONAL_HOLD",
@@ -201,6 +201,9 @@ async function inchargeApproveBooking(req, res, next) {
     }
 
     // Verify this In-Charge manages the requested venue (unless super admin)
+    if (!booking.venueId) {
+      return res.status(404).json({ error: "Associated venue not found" });
+    }
     if (
       req.user.role !== "admin" &&
       !booking.venueId.inchargeId.equals(req.user._id)
@@ -219,7 +222,7 @@ async function inchargeApproveBooking(req, res, next) {
     };
     await booking.save();
 
-    auditBus.emit("log", {
+    await auditBus.log({
       actorId: req.user._id,
       actorRole: req.user.role,
       action: "INCHARGE_APPROVED",
@@ -259,7 +262,7 @@ async function deanApproveBooking(req, res, next) {
     };
     await booking.save();
 
-    auditBus.emit("log", {
+    await auditBus.log({
       actorId: req.user._id,
       actorRole: req.user.role,
       action: "OSA_DEAN_APPROVED_LOCKED",
@@ -341,7 +344,7 @@ async function rejectOrCancelBooking(req, res, next) {
       }
     });
 
-    auditBus.emit("log", {
+    await auditBus.log({
       actorId: req.user._id,
       actorRole: req.user.role,
       action: `BOOKING_${nextStatus}_SLOT_RELEASED`,
@@ -407,7 +410,7 @@ async function completeEvent(req, res, next) {
     booking.status = "COMPLETED";
     await booking.save();
 
-    auditBus.emit("log", {
+    await auditBus.log({
       actorId: req.user._id,
       actorRole: req.user.role,
       action: "EVENT_COMPLETED",
@@ -488,7 +491,7 @@ async function deleteEventBooking(req, res, next) {
     // Delete the booking record itself
     await EventBooking.findByIdAndDelete(booking._id);
 
-    auditBus.emit("log", {
+    await auditBus.log({
       actorId: req.user._id,
       actorRole: req.user.role,
       action: "BOOKING_PERMANENTLY_DELETED",

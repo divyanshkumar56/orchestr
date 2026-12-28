@@ -50,7 +50,7 @@ async function createResource(req, res, next) {
       imageUrl,
     });
 
-    auditBus.emit("log", {
+    await auditBus.log({
       actorId: req.user._id,
       actorRole: req.user.role,
       action: "RESOURCE_CREATED",
@@ -82,7 +82,7 @@ async function updateResource(req, res, next) {
 
     if (!resource) throw httpError(404, "Resource not found");
 
-    auditBus.emit("log", {
+    await auditBus.log({
       actorId: req.user._id,
       actorRole: req.user.role,
       action: "RESOURCE_UPDATED",

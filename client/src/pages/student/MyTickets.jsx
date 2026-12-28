@@ -82,7 +82,17 @@ export default function MyTickets() {
       window.URL.revokeObjectURL(url);
       toast.success("PDF attendance certificate downloaded!");
     } catch (err) {
-      toast.error(errMsg(err));
+      if (err?.response?.data instanceof Blob) {
+        try {
+          const text = await err.response.data.text();
+          const parsed = JSON.parse(text);
+          toast.error(parsed?.error || errMsg(err));
+        } catch {
+          toast.error(errMsg(err));
+        }
+      } else {
+        toast.error(errMsg(err));
+      }
     } finally {
       setDownloadingId(null);
     }
@@ -204,7 +214,8 @@ export default function MyTickets() {
                     </button>
                   )}
 
-                  {(isConfirmed || isWaitlisted) && (
+                  {(isConfirmed || isWaitlisted) &&
+                    (!event.status || event.status === "APPROVED_OPEN") && (
                     <ConfirmButton
                       onConfirm={() => handleCancel(t._id)}
                       disabled={cancellingId === t._id}

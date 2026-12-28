@@ -1,12 +1,9 @@
 const EventEmitter = require("events");
 const AuditLog = require("../models/AuditLog");
 
-class AuditEmitter extends EventEmitter {}
-const auditBus = new AuditEmitter();
-
-auditBus.on("log", async (payload) => {
+async function logAudit(payload) {
   try {
-    await AuditLog.create({
+    return await AuditLog.create({
       actorId: payload.actorId,
       actorRole: payload.actorRole,
       action: payload.action,
@@ -18,7 +15,16 @@ auditBus.on("log", async (payload) => {
     });
   } catch (err) {
     console.error("Failed to write AuditLog:", err.message);
+    return null;
   }
+}
+
+class AuditEmitter extends EventEmitter {}
+const auditBus = new AuditEmitter();
+
+auditBus.on("log", (payload) => {
+  void logAudit(payload);
 });
 
+auditBus.log = logAudit;
 module.exports = auditBus;

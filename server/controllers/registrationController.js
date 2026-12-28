@@ -160,7 +160,7 @@ async function doorCheckIn(req, res, next) {
       });
     }
 
-    auditBus.emit("log", {
+    await auditBus.log({
       actorId: req.user._id,
       actorRole: req.user.role,
       action: "QR_DOOR_CHECKIN_VERIFIED",
@@ -248,7 +248,7 @@ async function manualDoorCheckIn(req, res, next) {
       });
     }
 
-    auditBus.emit("log", {
+    await auditBus.log({
       actorId: req.user._id,
       actorRole: req.user.role,
       action: "MANUAL_DOOR_OVERRIDE",

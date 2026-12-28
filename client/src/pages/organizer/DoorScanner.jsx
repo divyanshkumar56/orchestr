@@ -39,10 +39,12 @@ export default function DoorScanner() {
   const [searchQuery, setSearchQuery] = useState("");
   const [lastScanResult, setLastScanResult] = useState(null);
   const scannerRef = useRef(null);
+  const processingRef = useRef(false);
+  const lastScannedRef = useRef({ token: "", at: 0 });
 
-  async function loadData() {
+  async function loadData(silent = false) {
     try {
-      setLoading(true);
+      if (!silent) setLoading(true);
       const [eventRes, rosterRes] = await Promise.all([
         api.get(`/bookings/${eventId}`),
         api.get(`/events/${eventId}/registrations`),
@@ -52,7 +54,7 @@ export default function DoorScanner() {
     } catch (err) {
       toast.error(errMsg(err));
     } finally {
-      setLoading(false);
+      if (!silent) setLoading(false);
     }
   }
 
@@ -60,12 +62,23 @@ export default function DoorScanner() {
     loadData();
   }, [eventId]);
 
-  async function handleVerifyToken(tokenToVerify) {
-    if (!tokenToVerify || processing) return;
+  async function handleVerifyToken(tokenToVerify, { fromCamera = false } = {}) {
+    const token = String(tokenToVerify || "").trim();
+    if (!token || processingRef.current) return;
+
+    if (fromCamera) {
+      const now = Date.now();
+      if (lastScannedRef.current.token === token && now - lastScannedRef.current.at < 3000) {
+        return;
+      }
+      lastScannedRef.current = { token, at: now };
+    }
+
+    processingRef.current = true;
     setProcessing(true);
     try {
       const res = await api.post(`/events/${eventId}/checkin`, {
-        qrToken: tokenToVerify.trim(),
+        qrToken: token,
       });
       const reg = res.data.registration;
       setLastScanResult({
@@ -76,7 +89,7 @@ export default function DoorScanner() {
       });
       toast.success(`Check-in verified for ${reg.studentId?.name || "Student"}!`);
       setManualToken("");
-      await loadData();
+      await loadData(true);
     } catch (err) {
       const errorMsg = errMsg(err);
       const isDuplicate = err.response?.status === 409;
@@ -93,6 +106,7 @@ export default function DoorScanner() {
         toast.error(errorMsg);
       }
     } finally {
+      processingRef.current = false;
       setProcessing(false);
     }
   }
@@ -114,7 +128,7 @@ export default function DoorScanner() {
         checkedInAt: reg.checkedInAt,
       });
       toast.success(`Manual check-in verified for ${reg.studentId?.name || "Student"}!`);
-      await loadData();
+      await loadData(true);
     } catch (err) {
       const errorMsg = errMsg(err);
       const isDuplicate = err.response?.status === 409;
@@ -142,7 +156,7 @@ export default function DoorScanner() {
 
     scanner.render(
       (decodedText) => {
-        handleVerifyToken(decodedText);
+        handleVerifyToken(decodedText, { fromCamera: true });
       },
       () => {}
     );
