@@ -95,7 +95,10 @@ export default function NewBooking() {
             return {
               ...f,
               venueId: chosenVenue._id,
-              requestedSeats: Math.min(f.requestedSeats, chosenVenue.capacity),
+              requestedSeats:
+                f.requestedSeats === ""
+                  ? ""
+                  : Math.min(Number(f.requestedSeats), chosenVenue.capacity),
               equipmentQuantities: cleanedQuantities,
             };
           });
@@ -268,9 +271,15 @@ export default function NewBooking() {
     setConflictError(null);
     setConflictNextStart(null);
 
-    if (selectedVenue && form.requestedSeats > selectedVenue.capacity) {
+    const seatsNum = Number(form.requestedSeats);
+    if (!Number.isFinite(seatsNum) || seatsNum < 1) {
+      toast.error("Please enter at least 1 requested seat");
+      return;
+    }
+
+    if (selectedVenue && seatsNum > selectedVenue.capacity) {
       toast.error(
-        `Requested seats (${form.requestedSeats}) cannot exceed venue capacity (${selectedVenue.capacity})`
+        `Requested seats (${seatsNum}) cannot exceed venue capacity (${selectedVenue.capacity})`
       );
       return;
     }
@@ -307,7 +316,7 @@ export default function NewBooking() {
         equipmentRequests,
         startTime: startDate.toISOString(),
         endTime: endDate.toISOString(),
-        requestedSeats: Number(form.requestedSeats),
+        requestedSeats: seatsNum,
         bufferMinutes: Number(form.bufferMinutes),
       });
       toast.success("Provisional hold placed! Request submitted for In-Charge approval.");
@@ -434,9 +443,10 @@ export default function NewBooking() {
                   setForm({
                     ...form,
                     venueId: newVenueId,
-                    requestedSeats: v
-                      ? Math.min(form.requestedSeats, v.capacity)
-                      : form.requestedSeats,
+                    requestedSeats:
+                      v && form.requestedSeats !== ""
+                        ? Math.min(Number(form.requestedSeats), v.capacity)
+                        : form.requestedSeats,
                   });
                 }}
                 options={venues.map((v) => ({
@@ -459,11 +469,16 @@ export default function NewBooking() {
                 required
                 value={form.requestedSeats}
                 onChange={(e) =>
-                  setForm({ ...form, requestedSeats: Number(e.target.value) })
+                  setForm({
+                    ...form,
+                    requestedSeats: e.target.value === "" ? "" : Number(e.target.value),
+                  })
                 }
               />
               <p className="mt-1 text-[11px] text-zinc-500">
-                Strictly capped at venue capacity ({selectedVenue?.capacity || 0} seats).
+                {selectedVenue
+                  ? `Strictly capped at venue capacity (${selectedVenue.capacity} seats).`
+                  : "Loading venue capacity..."}
               </p>
             </div>
           </div>

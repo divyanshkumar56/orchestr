@@ -154,19 +154,19 @@ export default function Analytics() {
                       className="space-y-3 rounded-xl border border-zinc-800 bg-carbon-950/70 p-4"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <div>
+                        <div className="min-w-0">
                           <h4 className="text-sm font-semibold text-zinc-100">{e.eventTitle}</h4>
                           <p className="text-xs text-zinc-400">
                             <span className="text-amber-300">{e.clubName}</span> · Allotted:{" "}
                             {e.requestedSeats} seats
                           </p>
                         </div>
-                        <span className="font-mono text-xs font-semibold text-emerald-400">
+                        <span className="shrink-0 whitespace-nowrap font-mono text-xs font-semibold text-emerald-400">
                           {e.attendanceRatePct}% turnout
                         </span>
                       </div>
 
-                      <div className="grid grid-cols-4 gap-2 border-t border-zinc-800/80 pt-2.5 text-xs">
+                      <div className="grid grid-cols-2 gap-3 border-t border-zinc-800/80 pt-2.5 text-xs sm:grid-cols-4 sm:gap-2">
                         <div>
                           <span className="block text-[10.5px] text-zinc-500">Checked-In</span>
                           <span className="font-mono text-sm font-semibold text-emerald-400 tabular-nums">

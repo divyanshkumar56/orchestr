@@ -277,7 +277,7 @@ export default function Login() {
                       className="input"
                       value={form.department}
                       onChange={set("department")}
-                      placeholder="e.g. CSE, ECE, BBA"
+                      placeholder="e.g. CSE, ECE"
                     />
                   </div>
                 </div>

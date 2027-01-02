@@ -76,13 +76,19 @@ export default function Catalog() {
 
   async function handleSave(e) {
     e.preventDefault();
+    const capacityNum = Number(form.capacity);
+    if (!Number.isFinite(capacityNum) || capacityNum < 1) {
+      toast.error("Capacity must be at least 1");
+      return;
+    }
+    const payload = { ...form, capacity: capacityNum };
     setSaving(true);
     try {
       if (editingResource) {
-        await api.patch(`/resources/${editingResource._id}`, form);
+        await api.patch(`/resources/${editingResource._id}`, payload);
         toast.success(`Resource "${form.name}" updated`);
       } else {
-        await api.post("/resources", form);
+        await api.post("/resources", payload);
         toast.success(`Resource "${form.name}" added to catalog`);
       }
       setModalOpen(false);
@@ -322,7 +328,12 @@ export default function Catalog() {
                   className="input"
                   required
                   value={form.capacity}
-                  onChange={(e) => setForm({ ...form, capacity: Number(e.target.value) })}
+                  onChange={(e) =>
+                    setForm({
+                      ...form,
+                      capacity: e.target.value === "" ? "" : Number(e.target.value),
+                    })
+                  }
                 />
               </div>
             </div>
